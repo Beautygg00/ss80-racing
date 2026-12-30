@@ -158,7 +158,7 @@ lap('ritratti');await tick(.74,'Ultimi ritocchi')
 const stage=buildStage();stage.group.position.set(0,-200,0);lobby.add(stage.group)
 gather=createRitrovo({views,racers:RACERS,sun:lobbySun,sky:lobbySky,mobile});lobby.add(gather.group);lap('ritrovo') // schermata iniziale: la sera all'80
 let invited=/^#\d{5}$/.test(location.hash) // link di una stanza
-const menu=createMenu({racers:RACERS,tracks:TRACKS,track:max(0,asked),laps:LAPS,icon,portrait:id=>portraits[id],outline:i=>city.routes[TRACKS[i].route],invited,music:{get on(){return musicOn},toggle(){musicOn=!musicOn;store.set('ss80musica',musicOn?'1':'0');audio.setMusic(musicOn)}},sound:n=>audio.play(n),
+const menu=createMenu({racers:RACERS,tracks:TRACKS,track:max(0,asked),laps:LAPS,icon,portrait:id=>portraits[id],outline:i=>city.routes[TRACKS[i].route],invited,press:!invited&&(!navigator.webdriver||query.has('intro'))&&(()=>{audio.resume();audio.music('menu');audio.play('confirm')}),music:{get on(){return musicOn},toggle(){musicOn=!musicOn;store.set('ss80musica',musicOn?'1':'0');audio.setMusic(musicOn)}},sound:n=>audio.play(n),
  onSelect:id=>{if(net)return;me=RACERS.findIndex(r=>r.id===id);selectedAt=clock;stage.tint(RACERS[me].color)},
  onStart:async i=>{if(!net&&await enter(i))begin({seed:floor(Math.random()*1e9)})},onOnline:online,cup:cupList,onCup:()=>{if(!net)startCup()},onCancel:leaveRoom})
 // carica la pista scelta (se non e' gia' pronta) con la sua schermata; false se qualcosa va storto o si sta gia' caricando
@@ -521,12 +521,13 @@ function frame(now){
  if(++frames>120){slow=mix(slow,dt,.05);const low=mobile?.85:1;if(slow>.024&&quality>low&&frames%90===0){quality=max(low,quality-.2);resize()}}
 }
 menu.show(true);stage.tint(RACERS[me].color)
-for(const n of ['pointerdown','keydown'])addEventListener(n,()=>{audio.resume();if(mode==='menu')audio.music('menu')},{once:true}) // i browser suonano solo dopo il primo gesto
+for(const n of ['pointerdown','keydown'])addEventListener(n,()=>{if(mode==='menu'&&(!audio.disc||audio.disc.paused)){audio.resume();audio.music('menu')}}) // i browser suonano solo dopo il primo gesto
 if(mobile)addEventListener('pointerup',()=>audio.resume()) // iPhone sblocca l'audio solo quando il dito si alza, e di nuovo dopo una telefonata
 let photo=null
 window.qa={audio,get net(){return net},photo(v){photo=v},karts,get track(){return track},get items(){return items},get fx(){return fx},get hud(){return hud},get scene(){return scene},get env(){return env},enter,menu,toMenu,startCup,get cup(){return cup},finish(){resultsAt=0;karts[me].finish=raceTime},spawn:(s,d)=>spawn(track,karts[me],s,d),begin,camera,cam,renderer,views,skip(){startAt=clock;intro=0;hud.show(true)},set auto(v){auto=v},give:(k)=>items.give(karts[me],k),get me(){return me},get mode(){return mode},get time(){return raceTime},keys,set slow(v){window.__slow=v}}
 lap('interfaccia');moveTo(lobby);await warm(.78,.98,'Accendiamo i motori');lap('materiali')
 if(preload&&!invited)await enter(asked)
 else if(!invited&&location.search)history.replaceState(null,'',location.pathname)
-loader.set(1,'Pronti!');mode='menu';window.ready=true;loader.hide()
+loader.set(1,'Pronti!');mode='menu';window.ready=true;if(!invited){audio.resume();audio.music('menu')} // dove il browser lo permette la musica parte da sola
+loader.hide()
 requestAnimationFrame(frame)
