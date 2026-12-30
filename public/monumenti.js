@@ -2,7 +2,7 @@
 // Forme da Padova in bici (github.com/Beautygg00/openpadova), rifacimento di Open Glasgow (github.com/thedigidon/open-glasgow, MIT). I materiali sono del gioco.
 import * as T from 'three'
 let file=null
-export const monumenti=()=>file??=fetch('monumenti.bin').then(r=>new Response(r.body.pipeThrough(new DecompressionStream('gzip'))).arrayBuffer()).then(b=>{const n=new DataView(b).getUint32(0,true);return {b,o:4+n,...JSON.parse(new TextDecoder().decode(new Uint8Array(b,4,n)))}}).catch(e=>{file=null;throw e})
+export const monumenti=()=>file??=fetch(new URL('monumenti.bin',import.meta.url)).then(r=>new Response(r.body.pipeThrough(new DecompressionStream('gzip'))).arrayBuffer()).then(b=>{const n=new DataView(b).getUint32(0,true);return {b,o:4+n,...JSON.parse(new TextDecoder().decode(new Uint8Array(b,4,n)))}}).catch(e=>{file=null;throw e})
 // un pezzo del file -> geometria in metri. Le trame seguono la faccia: 6 m a ripetizione, come i mattoni del resto della citta'
 export function pezzo(f,q,k=1/200){
  const P=new Int16Array(f.b,f.o+q.p,q.v*3),N=new Int8Array(f.b,f.o+q.n,q.v*3),p=new Float32Array(q.v*3),n=new Float32Array(q.v*3),u=new Float32Array(q.v*2),g=new T.BufferGeometry()

@@ -122,6 +122,7 @@ const CSS=`
  #ss-menu .stat,#ss-menu[data-step=pilot] .stat{left:4vw;right:4vw;top:calc(17*var(--u));bottom:auto}
 }
 `
+const HERE=new URL('.',import.meta.url).href // sul sito i file stanno in una cartella per versione
 const NAMES={speed:'VELOCITÀ',accel:'ACCELERAZIONE',handling:'MANOVRA',weight:'PESO'}
 const el=(t,c,h)=>{const e=document.createElement(t);if(c)e.className=c;if(h!=null)e.innerHTML=h;return e}
 const CUPSVG='<svg viewBox="0 0 48 48"><g stroke="#17103f" stroke-width="3" stroke-linejoin="round"><path d="M12 10H4c0 9 4 13 10 14M36 10h8c0 9-4 13-10 14" fill="none" stroke-width="8"/><path d="M12 10H4c0 9 4 13 10 14M36 10h8c0 9-4 13-10 14" fill="none" stroke="#ffc21a"/><path d="M20 30h8v7h-8z" fill="#ff9d00"/><path d="M11 5h26c0 15-4 26-13 26S11 20 11 5Z" fill="#ffd60a"/><path d="M13 37h22v6H13z" fill="#fff"/></g><path d="M16 9c.4 8 2 13 4.5 16" fill="none" stroke="#fffbd0" stroke-width="3" stroke-linecap="round"/></svg>'
@@ -140,8 +141,8 @@ export function createMenu(opts={}){
  const cupIds=opts.cup||[],cupN=cupIds.length
  const root=el('section','ss');root.id='ss-menu';root.hidden=true
  const LOGO='<span class="sign k">SS80</span><span class="rac big k" data-t="RACING">RACING</span>'
- root.innerHTML=`<div class="city" data-s="map"><div class="w" style="width:${MAP.w}px;height:${MAP.h}px"><img alt="Cartina di Padova" ${mobile?'src="cartina-s.webp" loading="lazy"':'src="cartina.webp"'}><svg viewBox="${MAP.x0} ${MAP.z0} ${MAP.w} ${MAP.h}"><rect class="veil" x="${MAP.x0-3000}" y="${MAP.z0-3000}" width="9000" height="9000"/></svg>${MAP.labels.map(([t,[x,z],s])=>`<b class="pl ${s?'ss':'k'}" style="left:${x-MAP.x0}px;top:${z-MAP.z0}px">${t}</b>`).join('')}<div class="via"><i></i></div><div class="me"><i></i></div></div></div>
- <div class="cap k" data-s="map"><div class="ph">${tracks.map(t=>`<img alt="" src="pista-${t.query}.jpg">`).join('')}</div><div><div class="nm"></div><span></span></div></div>
+ root.innerHTML=`<div class="city" data-s="map"><div class="w" style="width:${MAP.w}px;height:${MAP.h}px"><img alt="Cartina di Padova" src="${HERE}cartina${mobile?'-s.webp" loading="lazy':'.webp'}"><svg viewBox="${MAP.x0} ${MAP.z0} ${MAP.w} ${MAP.h}"><rect class="veil" x="${MAP.x0-3000}" y="${MAP.z0-3000}" width="9000" height="9000"/></svg>${MAP.labels.map(([t,[x,z],s])=>`<b class="pl ${s?'ss':'k'}" style="left:${x-MAP.x0}px;top:${z-MAP.z0}px">${t}</b>`).join('')}<div class="via"><i></i></div><div class="me"><i></i></div></div></div>
+ <div class="cap k" data-s="map"><div class="ph">${tracks.map(t=>`<img alt="" src="${HERE}pista-${t.query}.jpg">`).join('')}</div><div><div class="nm"></div><span></span></div></div>
  <div class="edge e0"></div><div class="edge e1"></div><div class="edge e2"></div><div class="slab"><i></i></div>
  <div class="home" data-s="title"><div class="lg">${LOGO}</div><button class="btn go"><span>GIOCA DA SOLO<small>COPPA O CORSA SINGOLA</small></span></button><button class="btn duo"><span>CON GLI AMICI<small>ONLINE, FINO A 8</small></span></button><button class="btn how"><span>COME SI GUIDA</span></button></div>
  <div class="panel list" data-s="mode"><header>${LOGO}</header><div class="ttl k">COME VUOI CORRERE?</div><button class="card md k">${CUPSVG}<span class="t"><b>COPPA PADOVA</b>${cupN} GARE DI FILA, UNA CLASSIFICA</span></button><button class="card md k">${FLAGSVG}<span class="t"><b>CORSA SINGOLA</b>UNA GARA SULLA MAPPA CHE VUOI</span></button></div>

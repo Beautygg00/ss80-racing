@@ -47,7 +47,7 @@ function resize(){renderer.setPixelRatio(min(devicePixelRatio,quality));renderer
 addEventListener('resize',resize);resize()
 initLook(renderer)
 await tick(.16,'Apriamo il garage')
-const city=await fetch('padova.json').then(r=>r.json())
+const city=await fetch(new URL('padova.json',import.meta.url)).then(r=>r.json())
 // --- pista: tutto cio' che cambia da una mappa all'altra ---------------------------
 let TRACK=null,variant=-1,world=null,track=null,line=null,L=1,env=null,props=null,sun=null,sunDir=new T.Vector3(-.5,.8,.4),fx=null,items=null,gags=null,hud=null,cityShade=null,lobbyStale=false,nearOnly=null,pigeons=null
 const cityLights=[],shaded=new WeakSet() // i materiali condivisi si modificano una volta sola; cambiando pista si aggiornano i valori
@@ -164,9 +164,9 @@ const menu=createMenu({racers:RACERS,tracks:TRACKS,track:max(0,asked),laps:LAPS,
 async function enter(i){
  if(mode==='load')return false
  if(variant===i)return true
- const t=TRACKS[i];mode='load';loader.show({name:t.name,sub:(net?'STANZA '+net.code+' · ':cup?'GARA '+(cup.race+1)+' DI '+cupList.length+' · ':'')+t.km+' · '+(t.giri||3)+' GIRI',image:'pista-'+t.query+'.jpg',outline:outline(city.routes[t.route])})
+ const t=TRACKS[i];mode='load';loader.show({name:t.name,sub:(net?'STANZA '+net.code+' · ':cup?'GARA '+(cup.race+1)+' DI '+cupList.length+' · ':'')+t.km+' · '+(t.giri||3)+' GIRI',image:new URL('pista-'+t.query+'.jpg',import.meta.url).href,outline:outline(city.routes[t.route])})
  try{await loadWorld(i);await tick(1,'Si parte!');return true}
- catch(e){console.error(e);dropWorld();loader.hide();menu.status('Questa pista non si è caricata. Riprova.');return false}
+ catch(e){console.error(e);window.aggiorna?.();dropWorld();loader.hide();menu.status('Questa pista non si è caricata. Riprova.');return false}
  finally{moveTo(lobby);mode='menu'}
 }
 function grid(i){return [-7-i*2.6,i%2?2.3:-2.3]}
@@ -251,7 +251,7 @@ function handover(r){
  const out=r.run.filter((p,i)=>p&&i!==r.you&&!r.seats[i]?.on);for(const p of out)if(!gone.includes(p))hud.message((RACERS.find(q=>q.id===p)?.name||p)+' è uscito: ora guida il computer','info')
  gone=out.join()
 }
-document.addEventListener('visibilitychange',()=>net?.hide(document.hidden))
+document.addEventListener('visibilitychange',()=>{net?.hide(document.hidden);if(!document.hidden&&mode==='menu'&&!net)window.aggiorna?.()}) // tornando al menu dopo un po': se c'e' una versione nuova si ricarica (index.html, tools/sito.sh)
 
 // --- comandi ---------------------------------------------------------------------------
 const keys={};let useHeld=0

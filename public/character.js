@@ -39,7 +39,7 @@ async function sculptParts(id,lod){
  return {meta:head.meta||{},art:head,parts:src.map(p=>({name:p.name,mat:p.mat,tint:p.tint,opacity:p.opacity,bone:p.bone,shift:p.shift,tex:p.tex,...(p.geo?p.geo(lod):mesh(p.f,p.box,lod?p.lod||p.h*1.8:p.h,p))}))}
 }
 const files=new Map()
-const fetchBin=id=>{if(!files.has(id))files.set(id,fetch('model-'+id+'.bin').then(async r=>r.ok?new Response(r.body.pipeThrough(new DecompressionStream('gzip'))).arrayBuffer():null).catch(()=>null));return files.get(id)}
+const fetchBin=id=>{if(!files.has(id))files.set(id,fetch(new URL('model-'+id+'.bin',import.meta.url)).then(async r=>r.ok?new Response(r.body.pipeThrough(new DecompressionStream('gzip'))).arrayBuffer():null).catch(()=>null));return files.get(id)}
 // formato: u32 lunghezza header, header json, poi per ogni pezzo flussi delta (vedi tools/bake.mjs)
 async function bakedParts(id,lod){
  const buf=await fetchBin(id);if(!buf)return null

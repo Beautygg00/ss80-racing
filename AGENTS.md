@@ -98,6 +98,7 @@ createAudio() -> { resume(), mute(bool), engine({v,boost,tier,drift,air}), play(
 
 ## Sito pubblico
 - https://beautygg00.github.io/ss80-racing/ , repo `Beautygg00/ss80-racing`. **Si pubblica solo con `tools/pubblica.sh`**, mai `git push` di `main` o dei tag: la storia locale contiene `unused/head*.jpg`, ricavate da foto vere. Lo script manda i file dell'ultimo commit senza `unused/`, `v1/`, `v2/`, `v3/`; poi `.github/workflows/pages.yml` monta il sito.
+- **Versioni**: `tools/sito.sh` mette tutto in `g-<impronta>/` e scrive `versione.txt`. `index.html` lo controlla all'apertura e, se e' vecchio, si ricarica una volta sola; `aggiorna()` lo rifa' tornando al menu, mai in gara. Per questo i file si chiedono con `new URL('nome',import.meta.url)`, mai con il nome nudo: altrimenti sul sito mancano. Prova: `node tools/aggiorna-test.mjs cartellaA cartellaB`.
 - Percorsi sempre relativi; una libreria nuova va in `LIB` (`server.mjs`), nell'importmap di `index.html` e in `tools/sito.sh`.
 
 ## Online
