@@ -1,0 +1,46 @@
+<!doctype html><html lang="it"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes"><meta name="theme-color" content="#17103f">
+<link rel="icon" href="data:,"><title>SS80 Racing • Padova</title>
+<style>
+html,body{margin:0;height:100%;overflow:hidden;background:#17103f;touch-action:none;overscroll-behavior:none;-webkit-user-select:none;user-select:none}
+canvas{display:block}
+#osm{position:fixed;right:0;bottom:0;z-index:30;padding:1px 5px;color:#fff;background:#17103fb0;font:10px/1.3 Arial,sans-serif;text-decoration:none;border-radius:5px 0 0}
+#load{--u:max(1vmin,4.5px);position:fixed;inset:0;z-index:20;overflow:hidden;background:#1a59e0;color:#fff;font:900 italic calc(2.5*var(--u))/1.1 'SS80 Kart','Arial Black',Arial,sans-serif;font-style:normal;text-transform:uppercase;transition:opacity .3s}
+#load.off{opacity:0;pointer-events:none}#load[hidden],#load [hidden]{display:none!important}
+#load .bg{position:absolute;inset:-2px -30vmin;background:repeating-linear-gradient(99deg,#1c62f2 0 7vmin,#1a59e0 0 14vmin);animation:lm 2.4s linear infinite}@keyframes lm{to{transform:translateX(14.18vmin)}}
+#load .pic{position:absolute;inset:0;background:center/cover;animation:lz 9s ease-out both}@keyframes lz{from{transform:scale(1.12)}to{transform:scale(1.01)}}
+#load .pic:after{content:'';position:absolute;inset:0;background:linear-gradient(#17103f55,#17103f00 30%,#17103f00 48%,#17103fd9)}
+#load .logo{position:absolute;left:50%;top:43%;transform:translate(-50%,-50%) rotate(-3deg);font-size:calc(17*var(--u));line-height:1;padding:.3em .4em .2em;background:linear-gradient(#3f86ff,#0f49c4);border:.07em solid #fff;outline:.07em solid #17103f;border-radius:.2em;box-shadow:0 .13em 0 .06em #17103f;animation:lp .4s cubic-bezier(.3,1.7,.5,1)}@keyframes lp{from{scale:.3;opacity:0}}
+#load .trk{position:absolute;left:calc(5*var(--u));bottom:calc(21*var(--u));right:calc(5*var(--u));display:flex;align-items:flex-end;justify-content:space-between;gap:calc(3*var(--u))}
+#load .nm{font-size:calc(9*var(--u));line-height:1;-webkit-text-stroke:.2em #17103f;paint-order:stroke fill}#load .sb{display:inline-block;margin-top:calc(1.6*var(--u));font-size:calc(2.6*var(--u));padding:.5em .8em .4em;border-radius:.35em;background:#ffd60a;color:#17103f;transform:skewX(-9deg)}
+#load .map{height:calc(24*var(--u));width:calc(24*var(--u));flex:none}#load .map svg{width:100%;height:100%;overflow:visible}
+#load .low{position:absolute;left:calc(5*var(--u));right:calc(5*var(--u));bottom:calc(7*var(--u))}
+#load .row{display:flex;justify-content:space-between;margin-bottom:calc(1.3*var(--u));-webkit-text-stroke:.2em #17103f;paint-order:stroke fill}
+#load .bar{position:relative;height:calc(4*var(--u));border:calc(.6*var(--u)) solid #17103f;outline:calc(.4*var(--u)) solid #fff;border-radius:calc(1.3*var(--u));background:#17103f;overflow:hidden;transform:skewX(-9deg)}
+#load .fill{position:absolute;inset:0;background:linear-gradient(#fff59a,#ffc800 50%,#ff9500);transform:translateX(-100%);transition:transform .45s cubic-bezier(.3,.6,.4,1);border-right:calc(.5*var(--u)) solid #fff}
+@media(orientation:portrait){#load .logo{font-size:calc(20*var(--u))}#load .trk{display:block}#load .map{margin:0 0 calc(3*var(--u)) auto}#load .nm{font-size:calc(8*var(--u))}#load .low{bottom:calc(12*var(--u))}#load .trk{bottom:calc(27*var(--u))}}
+</style>
+<script type="importmap">{"imports":{"three":"./three.module.js","/round.js":"./round.js","/merge.js":"./merge.js"}}</script></head>
+<body>
+<div id="load" role="status"><div class="bg"></div><div class="pic" hidden></div><b class="logo" hidden>SS80</b><div class="trk" hidden><div><div class="nm"></div><span class="sb"></span></div><div class="map"></div></div>
+<div class="low"><div class="row"><span id="loadtext">Scaldiamo i motori</span><span class="pc">0%</span></div><div class="bar" role="progressbar" aria-valuemin="0" aria-valuemax="100"><div class="fill"></div></div></div></div>
+<a id="osm" href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">© OpenStreetMap contributors · ODbL</a>
+<script>
+// CARICAMENTO: copertina con barra vera, usata all'apertura e prima di ogni pista. La regia chiama loader.set(0..1,testo) a ogni passo finito.
+(()=>{const l=document.getElementById('load'),q=s=>l.querySelector(s),pic=q('.pic'),trk=q('.trk'),logo=q('.logo'),fill=q('.fill'),bar=q('.bar');let at=0,timer=0
+const set=(p,text)=>{at=Math.max(at,Math.min(1,p));const n=Math.round(at*100);fill.style.transform=`translateX(${n-100}%)`;q('.pc').textContent=n+'%';bar.setAttribute('aria-valuenow',n);if(text)q('#loadtext').textContent=text}
+window.loader={set,
+ show({name='',sub='',image='',outline='',plain}={}){clearTimeout(timer);at=0;fill.style.transition='none';set(0,'Si carica');fill.offsetWidth;fill.style.transition='';trk.hidden=!name;logo.hidden=!!name;q('.nm').textContent=name;q('.sb').textContent=sub;q('.map').innerHTML=outline
+  pic.hidden=!image;pic.style.backgroundImage=image?`url(${image})`:'';l.hidden=false;l.classList.remove('off')},
+ hide(){l.classList.add('off');clearTimeout(timer);timer=setTimeout(()=>l.hidden=true,320)}}
+// il cartello compare quando il carattere del gioco e' pronto (lo porta hud.js)
+const ft=setInterval(()=>{if(document.fonts.check("40px 'SS80 Kart'")&&[...document.fonts].some(f=>f.family.includes('SS80'))){clearInterval(ft);logo.hidden=!trk.hidden}},30)
+// prima parte: i file del gioco che arrivano (il totale e' quello dell'ultima apertura)
+const known=+localStorage.ss80files||44,files=()=>performance.getEntriesByType('resource').filter(r=>/\.js$/.test(r.name)).length
+const t=setInterval(()=>{if(window.ready||at>.15){clearInterval(t);try{localStorage.ss80files=files()}catch{}}else set(.15*Math.min(1,files()/known))},50)
+const err=m=>{if(!window.ready)q('#loadtext').textContent='Motore ingolfato: ricarica la pagina. '+(m||'')}
+addEventListener('error',e=>err(e.message));addEventListener('unhandledrejection',e=>err(e.reason?.message))})()
+</script>
+<script type="module" src="./game.js"></script>
+</body></html>

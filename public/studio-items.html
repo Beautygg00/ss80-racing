@@ -1,0 +1,50 @@
+<!doctype html><meta charset=utf-8><title>Studio oggetti</title><style>body{margin:0;overflow:hidden;background:#9ec9e8}#i{position:fixed;left:0;top:0;display:flex;flex-wrap:wrap;width:100%}#i canvas{width:192px;height:192px;background:#3a4a86;margin:4px;border-radius:24px}</style><div id=i></div>
+<script type=importmap>{"imports":{"three":"/three.module.js"}}</script>
+<script type=module>
+// ?m=spritz,soldi modelli in fila (a=giro p=alzata d=distanza) | ?icons | ?fx=drift1|drift2|drift3|boost|star|ghost|hit|skid&t=1.2&cam=back|side|near | ?burst=box&t=.2 | ?play=crollo&t=2.4
+import * as T from 'three'
+import {initLook,mat} from './look.js'
+import {itemModel,itemIcon} from './item-models.js'
+const q=new URLSearchParams(location.search),r=new T.WebGLRenderer({antialias:true,preserveDrawingBuffer:true}),n=(k,d)=>+(q.get(k)??d)
+r.setPixelRatio(Math.min(2,devicePixelRatio));r.setSize(innerWidth,innerHeight);document.body.prepend(r.domElement);r.domElement.style.position='fixed'
+r.toneMapping=T.NoToneMapping;r.shadowMap.enabled=true;r.shadowMap.type=T.PCFShadowMap;initLook(r)
+const s=new T.Scene();s.background=new T.Color(q.get('bg')||'#9ec9e8')
+const sun=new T.DirectionalLight(0xffeccc,2.6);sun.position.set(-4,8,6);sun.castShadow=true;sun.shadow.mapSize.set(2048,2048);sun.shadow.radius=3;sun.shadow.bias=-.0004;sun.shadow.normalBias=.02
+Object.assign(sun.shadow.camera,{left:-9,right:9,top:9,bottom:-9});s.add(sun,sun.target,new T.HemisphereLight(0xcfe6ff,0xe8c39a,1.3))
+const cam=new T.PerspectiveCamera(30,innerWidth/innerHeight,.05,300)
+const floor=new T.Mesh(new T.CircleGeometry(200,64),new T.MeshStandardMaterial({color:0xcbb08a}));floor.rotation.x=-Math.PI/2;floor.receiveShadow=true;s.add(floor)
+const cast=o=>o.traverse(m=>{if(m.isMesh&&!m.material.transparent)m.castShadow=m.receiveShadow=true})
+if(q.has('icons')){const {KINDS}=await import('./items-logic.js');const t=performance.now();for(const k of KINDS){const a=performance.now();document.getElementById('i').append(itemIcon(k,r));console.warn(k,'totale',Math.round(performance.now()-a))};console.warn('icone ms',Math.round(performance.now()-t))}
+else if(q.has('m')){
+ const L=q.get('m').split(','),gap=n('gap',1.5),t=performance.now();L.forEach((k,i)=>{const t0=performance.now(),o=itemModel(k);let tn=0;o.traverse(m=>{if(m.isMesh)tn+=(m.geometry.index?.count??m.geometry.attributes.position.count)/3});console.warn(k,Math.round(tn),'tri',Math.round(performance.now()-t0),'ms');o.position.x=(i-(L.length-1)/2)*gap;o.rotation.y=n('a',-25)*Math.PI/180;cast(o);s.add(o)});console.warn('modelli ms',Math.round(performance.now()-t))
+ const d=n('d',4),p=n('p',.18),y=n('y',.5);cam.position.set(0,y+d*Math.sin(p),d*Math.cos(p));cam.lookAt(0,y,0);r.render(s,cam)
+}else{
+ const {createFX}=await import('./fx.js'),{circuit,makeKart,spawn,step,interact}=await import('./drive.js'),{RACERS}=await import('./racers.js'),{createItems}=await import('./items.js')
+ // pista di prova: grande ovale
+ const pts=[];for(let i=0;i<160;i++){const a=i/160*Math.PI*2;pts.push([Math.sin(a)*70*(1+.25*Math.cos(a*2)),-Math.cos(a)*70,5.5])}
+ const track=circuit(pts,{ramps:[]});track.pads.length=0;const fx=createFX(s),N=q.has('play')?6:1,karts=RACERS.slice(0,N).map((R,i)=>makeKart(i,R,true)),bodies=[]
+ const {buildKart}=await import('./kart.js'),{buildDriver}=await import('./character.js')
+ for(const c of karts){const g=new T.Group(),f=new T.Group(),k=buildKart(c.racer);f.rotation.y=Math.PI;f.add(k.root);try{const d=await buildDriver(c.racer.id);d.root.position.copy(k.seat);k.body.add(d.root);g.userData.d=d}catch(e){console.warn('pilota',e.message)}g.add(f);g.scale.setScalar(.68);cast(g);s.add(g);bodies.push([g,k]);c.exhausts=k.exhausts.map(e=>e.clone().multiplyScalar(.68));spawn(track,c,30-c.slot*7,(c.slot%3-1)*1.6);c.v=20}
+ const mode=q.get('fx')||'',me=karts[n('me',0)],end=n('t',1.2),dt=1/60;let t=0,used=0
+ const hooks={owns:()=>true,rank:c=>1+karts.filter(k=>k.s>c.s).length,send(){},onHit(v,k){console.warn('colpo',v.racer.id,k)},raceTime:()=>99}
+ const items=createItems({scene:s,track,karts,fx,hooks,renderer:r})
+ const L=(c,t)=>{const p=track.pose(c.s+8,c.d*.5);const d=Math.atan2(p.x-c.x,c.z-p.z)-c.a;return Math.max(-1,Math.min(1,Math.sin(d)*3))}
+ while(t<end){t+=dt
+  for(let i=0;i<2;i++){for(const c of karts){const drift=/drift/.test(mode);step(track,c,1/120,{steer:drift?.15:L(c),gas:true,drift:false});if(drift){c.drift.dir=1;c.drift.tier=+mode.slice(5)||0;c.yaw=.55;c.v=20;c.boost=0}}interact(karts,1/120)}
+  if(mode==='boost'){me.boost=1;me.boostPower=1}if(mode==='star')me.star=5;if(mode==='ghost')me.ghost=4;if(mode==='hit')me.spin=.6
+  if(q.has('burst')&&!used&&t>end-n('after',.2)){used=1;fx.burst(q.get('burst'),[me.x,.8,me.z],{tier:n('tier',2),kart:q.has('still')?null:me})}
+  if(q.has('play')&&!used&&t>.3){used=1;const c=karts[n('by',N-1)];items.give(c,q.get('play'));if(q.has('hold')){c.useHeld=true;items.use(c)}else items.logic.use(c,q.has('back'),q.has('fwd'))}
+  items.update(dt,t);for(const c of karts)fx.kart(c,dt)
+  place();fx.update(dt,cam);if(t>end-.1)r.render(s,cam)
+ }
+ function place(){
+  karts.forEach((c,i)=>{const [g,k]=bodies[i];g.position.set(c.x,c.y,c.z);g.rotation.y=-(c.a+c.yaw);k.update(c,dt,t);g.userData.d?.update(c,dt,t);g.scale.setScalar(.68*(c.shrink>0?.58:1))})
+  const c=q.has('on')?items.logic.ents[0]&&track.pose(items.logic.ents[0].s,items.logic.ents[0].d)||me:me,a=me.a+n('a',0)*Math.PI/180,d=n('d',6),h=n('h',2.3),y=n('y',.7)
+  cam.fov=n('fov',50);cam.updateProjectionMatrix();cam.position.set(c.x-Math.sin(a)*d,h,c.z+Math.cos(a)*d);cam.lookAt(c.x+Math.sin(a)*n('look',1),y,c.z-Math.cos(a)*n('look',1))
+  sun.position.set(c.x-4,8,c.z+6);sun.target.position.set(c.x,0,c.z)
+ }
+ r.render(s,cam);console.warn('draw calls',r.info.render.calls)
+ if(q.has('live')){let l=performance.now();r.setAnimationLoop(w=>{})}
+}
+window.ready=true
+</script>

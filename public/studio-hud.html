@@ -1,0 +1,55 @@
+<!doctype html><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Studio HUD e audio</title>
+<style>html,body{margin:0;height:100%;overflow:hidden;background:#59b7ff}#bg{position:fixed;inset:0;width:100%;height:100%}pre{position:fixed;inset:0;margin:0;padding:16px;background:#111;color:#8f8;font:13px/1.35 Menlo,monospace;z-index:99;overflow:auto}</style>
+<canvas id="bg"></canvas><script type="importmap">{"imports":{"three":"/three.module.js"}}</script>
+<script type="module">
+// STUDIO HUD: ?s=race|menu|count|final|lap|finish|boost|bad|hit|flash|soldi|nebbia|wrong|results|roulette|audio  &place=1 &t=ms &n= &kind= &sel=nick &touch=1 &bright=1 &live=1
+import {createHUD} from './hud.js'
+import {createMenu} from './menu.js'
+import {RACERS} from './racers.js'
+import {TRACKS} from './tracks.js'
+const q=new URLSearchParams(location.search),s=q.get('s')||'race',W=innerWidth,H=innerHeight,touch=q.has('touch')
+const c=document.getElementById('bg'),g=c.getContext('2d');c.width=W;c.height=H
+{const l=g.createLinearGradient(0,0,0,H);for(const [t,k] of q.has('bright')?[[0,'#fff'],[.5,'#fff7dd'],[1,'#f3e2b8']]:[[0,'#3f9ff5'],[.42,'#c9efff'],[.44,'#f0b46a'],[.5,'#d1744a'],[.52,'#c9b08a'],[1,'#a08560']])l.addColorStop(t,k);g.fillStyle=l;g.fillRect(0,0,W,H)
+ for(let i=0;i<14;i++){g.fillStyle=['#f0c25a','#e8815a','#d85a4a','#f3dca0'][i%4];const x=i*W/13,h=H*(.1+.13*Math.abs(Math.sin(i*2.1)));g.fillRect(x-40,H*.5-h,W/12,h)}
+ g.fillStyle='#8a8f9c';g.beginPath();g.moveTo(W*.44,H*.5);g.lineTo(W*.56,H*.5);g.lineTo(W*1.2,H);g.lineTo(-W*.2,H);g.fill();if(q.has('bright')){g.fillStyle='#fffc';g.fillRect(0,0,W,H)}
+ if(s!=='menu'){g.fillStyle='#d3202a';g.beginPath();g.ellipse(W/2,H*.74,H*.16,H*.1,0,0,7);g.fill();g.fillStyle='#3a1f14';g.beginPath();g.arc(W/2,H*.56,H*.08,0,7);g.fill()}else{g.fillStyle='#e8231c';const v=H>W;g.beginPath();g.ellipse(v?W/2:W*.67,v?H*.3:H*.55,Math.min(W,H)*.26,Math.min(W,H)*.16,0,0,7);g.fill()}}
+await document.fonts.ready
+if(s==='audio')await import('./audio.js').then(m=>test(m.createAudio))
+else if(s==='menu'){
+ await wait(60)
+ const m=createMenu({racers:RACERS,tracks:TRACKS,track:0,mobile:touch,onSelect:i=>console.log('sel',i),onStart:()=>console.log('start'),outline:()=>[[0,0],[9,1],[10,6],[3,9]],onOnline:()=>m.status('Manda questo link al tuo amico (già copiato): http://192.168.1.20:8091/#a1b2c3d4e5f6')})
+ m.show(true);await document.fonts.load("40px 'SS80 Kart'");if(q.get('sel'))m.select(q.get('sel'));if(q.has('status'))m.status('Manda questo link al tuo amico (già copiato): http://192.168.1.20:8091/#a1b2c3d4e5f6')
+ window.menu=m;await wait(+(q.get('t')||700));if(!q.has('live'))for(const a of document.getAnimations())a.pause();window.ready=true
+}else{
+ const N=200,P=Array.from({length:N},(_,i)=>{const a=i/N*6.283,r=60+18*Math.sin(a*3)+10*Math.cos(a*2);return [Math.sin(a)*r*1.5,-Math.cos(a)*r]})
+ const track={L:N,pose:x=>{const p=P[((Math.floor(x)%N)+N)%N];return {x:p[0],z:p[1]}}}
+ const hud=createHUD({track,racers:RACERS,mobile:touch,laps:3});hud.show(true);await document.fonts.load("40px 'SS80 Kart'");window.hud=hud
+ let place=+(q.get('place')||1),lap=+(q.get('lap')||2),t0=performance.now(),item={kind:q.get('kind')||'soldi',count:+(q.get('n')||1),rolling:s==='roulette'?1:0}
+ const state=()=>{const o=RACERS.filter(r=>r.id!=='nick');o.splice(place-1,0,RACERS[1]);const time=q.has('start')?0:62.37+(performance.now()-t0)/1000
+  return {place,total:8,lap,laps:3,time,coins:7,kmh:s==='boost'?118:87,item,tier:2,boosting:s==='boost',street:'PRATO DELLA VALLE',wrong:s==='wrong',karts:o.map((r,i)=>({x:P[(150-i*7)%N][0],z:P[(150-i*7)%N][1],color:r.color,me:r.id==='nick'})),standings:o.map((r,i)=>({id:r.id,name:r.name,place:i+1,me:r.id==='nick',color:r.color}))}}
+ const loop=()=>{hud.update(state());requestAnimationFrame(loop)};loop();await wait(200)
+ if(q.has('from')){const to=place;place=+q.get('from');await wait(700);place=to;await wait(20)}
+ ({count:()=>hud.countdown(+(q.get('n')??3)),final:()=>hud.message('ULTIMO GIRO!','lap'),lap:()=>hud.message('GIRO 2','lap'),finish:()=>hud.message('TRAGUARDO!','finish'),bad:()=>hud.message('MOTORE INGOLFATO!','bad'),rocket:()=>hud.message('PARTENZA A RAZZO!','boost'),info:()=>hud.message('GABRI è uscito: ora guida il computer','info'),
+  hit:()=>hud.hit(q.get('kind')||'soldi',(RACERS.find(r=>r.item===(q.get('kind')||'soldi'))||RACERS[1]).name.replace('NICK',q.has('self')?'NICK':'NICK')),flash:()=>hud.blind('flash',2.6),soldi:()=>hud.blind('soldi',2.6),nebbia:()=>hud.blind('nebbia',2.6),
+  results:()=>hud.results(['ale','nick','gere','gabri','pietro','andre','misterioso','tonino'].map((id,i)=>{const r=RACERS.find(r=>r.id===id);return {id,name:r.name,place:i+1,time:128.4+i*1.73,points:[15,12,10,9,8,7,6,5][i],me:i+1===place,color:r.color}}),{onRetry:()=>console.log('retry'),onMenu:()=>console.log('menu')})})[s]?.()
+ await wait(+(q.get('t')||(s==='results'?2600:600)));if(!q.has('live'))for(const a of document.getAnimations())a.pause();window.ready=true
+}
+function wait(ms){return new Promise(r=>setTimeout(r,ms))}
+
+// ---------- prova audio: tutto renderizzato offline, misura picco, RMS, silenzi, NaN ----------
+async function test(createAudio){
+ const out=document.createElement('pre');document.body.append(out);const log=x=>{out.textContent+=x+'\n';console.warn(x)},SR=44100,db=v=>v>0?(20*Math.log10(v)).toFixed(1).padStart(6):'  -inf'
+ async function render(sec,fn){const ctx=new OfflineAudioContext(2,SR*sec,SR),a=createAudio({ctx});a.resume();fn(a,ctx);const b=await ctx.startRendering();let pk=0,sum=0,bad=0,n=0,end=0,clip=0;const L=b.getChannelData(0),R=b.getChannelData(1)
+  let win=0,maxw=0;for(let i=0;i<L.length;i++){for(const v of [L[i],R[i]]){if(!Number.isFinite(v)){bad++;continue}const u=Math.abs(v);if(u>pk)pk=u;if(u>=.999)clip++;sum+=v*v;win+=v*v}if(i%2205===2204){const r=Math.sqrt(win/4410);maxw=Math.max(maxw,r);if(r>.002)end=i/SR;win=0}}
+  return {b,pk,rms:Math.sqrt(sum/L.length/2),maxw,bad,clip,end}}
+ const line=(n,r)=>log(`${n.padEnd(14)} picco ${db(r.pk)} dB  RMS ${db(r.rms)}  RMS50ms ${db(r.maxw)}  dura ${r.end.toFixed(2)}s  clip ${r.clip} NaN ${r.bad} ${r.pk<.02?'<<< MUTO':''}${r.clip||r.bad?'<<< ERRORE':''}`)
+ window.res={}
+ if(q.get('wav')){const r=await render(+(q.get('sec')||20),a=>a.music(q.get('wav'),+(q.get('sec')||20)));window.res.pcm=[...new Int16Array(r.b.getChannelData(0).map(v=>v*32767))];window.ready=true;return}
+ for(const n of 'count go lap finallap finish tier1 tier2 tier3 boost hop land coin box roulette item throw hit spin bump soldi token falce crollo flash mozzarella sguardo nebbia pizza spritz pos_up pos_down select confirm'.split(' '))line(n,window.res[n]=await render(3.5,a=>a.play(n)))
+ for(const m of ['menu','race','final','finish'])line('musica '+m,await render(24,a=>a.music(m,24)))
+ const drive=(f)=>(a,ctx)=>{for(let t=0;t<6;t+=1/30)a.engine(f(t),t)}
+ line('motore fermo',await render(6,drive(()=>({v:0,gas:0}))));line('motore 26 m/s',await render(6,drive(t=>({v:Math.min(26,t*9),gas:1}))));line('derapata t3',await render(6,drive(t=>({v:22,gas:1,drift:true,tier:Math.min(3,Math.floor(t))}))));line('turbo',await render(6,drive(t=>({v:32,gas:1,boost:t>1}))))
+ line('tutto insieme',await render(12,(a,ctx)=>{a.music('race',12);for(let t=0;t<12;t+=1/30)a.engine({v:26,gas:1,drift:t%4>2,tier:3,boost:t%5>3},t);a.play('boost');a.play('hit');a.play('mozzarella');a.play('bump');a.play('go')}))
+ log('FINE');window.ready=true
+}
+</script>

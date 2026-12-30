@@ -1,0 +1,38 @@
+<!doctype html><meta charset=utf-8><title>Studio piloti</title><style>body{margin:0;overflow:hidden;background:#9ec9e8}canvas.p{position:static}</style>
+<script type=importmap>{"imports":{"three":"/three.module.js"}}</script>
+<script type=module>
+// STUDIO PILOTI: ?driver=nick,gere&a=0,35,90,180&d=6&y=.8&p=.1 ; bake=1 usa i .bin ; lod=1 ; nowheel ; ghost ; anim=1 gira
+// stato: turn,drift,boost,spin,trick,throwT,launch,air,v ; time = secondi simulati ; mx = mira x ; portrait=1 ritratti
+import * as T from 'three'
+import {initLook,mat} from './look.js'
+import {buildDriver,portrait} from './character.js'
+import {RIG} from './driver-body.js'
+const q=new URLSearchParams(location.search),N=(k,d)=>q.has(k)?+q.get(k):d
+const r=new T.WebGLRenderer({antialias:true,preserveDrawingBuffer:true,alpha:true})
+r.setPixelRatio(Math.min(2,devicePixelRatio));r.setSize(innerWidth,innerHeight);initLook(r)
+const ids=(q.get('driver')||'gere').split(',')
+if(q.has('portrait')){document.body.style.overflow='auto';const t0=performance.now();for(const id of ids){const c=await portrait(id,r);document.body.append(c)}console.warn('ritratti',Math.round(performance.now()-t0),'ms');window.ready=true}
+else{
+document.body.append(r.domElement);r.shadowMap.enabled=true;r.shadowMap.type=T.PCFShadowMap
+const s=new T.Scene();s.background=new T.Color(q.get('bg')||'#9ec9e8')
+const sun=new T.DirectionalLight(0xffeccc,2.5);sun.position.set(3,6,5);if(q.has('sunback'))sun.position.z=-5;sun.castShadow=true;sun.shadow.mapSize.set(2048,2048);sun.shadow.radius=3;sun.shadow.bias=-.0004;sun.shadow.normalBias=.02
+Object.assign(sun.shadow.camera,{left:-4,right:4,top:4,bottom:-4});s.add(sun,new T.HemisphereLight(0xcfe6ff,0xe8c39a,1.15))
+const cam=new T.PerspectiveCamera(N('fov',28),1,.05,60)
+const c={turn:N('turn',0),v:N('v',0),drift:{dir:N('drift',0),tier:0},boost:N('boost',0),spin:N('spin',0),launch:N('launch',0),star:0,stun:N('stun',0),shrink:0,air:!!N('air',0),trick:N('trick',0),throwT:N('throwT',0)}
+const items=[]
+for(const id of ids){const d=await buildDriver(id,{live:!q.has('bake'),lod:N('lod',0)}),g=new T.Group();g.add(d.root)
+ const w=new T.Group();w.position.set(...RIG.wheel);w.rotation.x=RIG.tilt
+ if(!q.has('nowheel')){w.add(new T.Mesh(new T.TorusGeometry(RIG.R,.034,20,80),mat('rubber',{color:0x23252c})));const hub=new T.Mesh(new T.SphereGeometry(.09,24,16),mat('plastic',{color:0x30333c}));hub.scale.z=.5;w.add(hub);for(const a of [0,Math.PI,-Math.PI/2]){const p=new T.Mesh(new T.CapsuleGeometry(.022,.24,6,12),mat('metal',{color:0xb9c0ca}));p.position.set(Math.cos(a)*.18,Math.sin(a)*.18,0);p.rotation.z=a+Math.PI/2;w.add(p)}}
+ g.add(w);w.traverse(m=>{if(m.isMesh)m.castShadow=m.receiveShadow=true})
+ if(q.has('info'))console.warn('INFO',id,'tri',d.tris,'draw',d.draws,d.setLod(1),'lod1',d.tris,d.draws,d.setLod(0));items.push({d,g,w});g.visible=false;s.add(g)}
+for(const {d,w} of items){for(let t=0;t<N('time',1.5);t+=1/60)d.update(c,1/60,t);w.rotation.set(RIG.tilt,0,0);w.rotateZ(d.wheel);if(!q.has('keep'))d.root.traverse(m=>{if(m.name==='blink')m.visible=q.has('blink')})}
+const y=N('y',.8),d=N('d',6),p=N('p',.1),mx=N('mx',0),views=(q.get('a')||'0').split(',').map(Number)
+const cells=items.flatMap(o=>views.map(a=>[o,a])),cols=N('cols',cells.length),rows=Math.ceil(cells.length/cols)
+const draw=()=>{const w=innerWidth/cols,h=innerHeight/rows;r.setScissorTest(true);cells.forEach(([o,a],i)=>{const t=a*Math.PI/180,X=(i%cols)*w,Y=innerHeight-h*(1+(i/cols|0))
+ for(const k of items)k.g.visible=k===o
+ r.setViewport(X,Y,w,h);r.setScissor(X,Y,w,h);cam.aspect=w/h;cam.updateProjectionMatrix()
+ cam.position.set(mx+d*Math.sin(t)*Math.cos(p),y+d*Math.sin(p),d*Math.cos(t)*Math.cos(p));cam.lookAt(mx,y,0);r.render(s,cam)})}
+draw();window.ready=true
+if(q.has('anim')){let t=0;r.setAnimationLoop(()=>{t+=1/60;c.turn=Math.sin(t*1.5);for(const {d,w} of items){d.update(c,1/60,t);w.rotation.set(RIG.tilt,0,0);w.rotateZ(d.wheel)}draw()})}
+}
+</script>

@@ -1,0 +1,37 @@
+<!doctype html><meta charset=utf-8><title>Studio asset</title><style>body{margin:0;overflow:hidden;background:#9ec9e8}</style>
+<script type=importmap>{"imports":{"three":"/three.module.js"}}</script>
+<script type=module>
+// STUDIO: guarda un asset da solo. ?live=gere ricalcola la scultura dal vivo, ?a=angolo ?p=altezza ?d=distanza ?y=mira
+import * as T from 'three'
+import {initLook,mat,toGeometry} from './look.js'
+const q=new URLSearchParams(location.search),r=new T.WebGLRenderer({antialias:true,preserveDrawingBuffer:true})
+r.setPixelRatio(Math.min(2,devicePixelRatio));r.setSize(innerWidth,innerHeight);document.body.append(r.domElement)
+r.toneMapping=T.NoToneMapping;r.shadowMap.enabled=true;r.shadowMap.type=T.PCFShadowMap
+initLook(r)
+const s=new T.Scene();s.background=new T.Color(q.get('bg')||'#9ec9e8')
+const sun=new T.DirectionalLight(0xffeccc,2.5);sun.position.set(3,6,5);sun.castShadow=true;sun.shadow.mapSize.set(2048,2048);sun.shadow.radius=3;sun.shadow.bias=-.0004;sun.shadow.normalBias=.02
+Object.assign(sun.shadow.camera,{left:-4,right:4,top:4,bottom:-4});s.add(sun,new T.HemisphereLight(0xcfe6ff,0xe8c39a,1.15))
+const floor=new T.Mesh(new T.CircleGeometry(12,64),new T.MeshStandardMaterial({color:0xcbb08a}));floor.rotation.x=-Math.PI/2;floor.receiveShadow=true
+const cam=new T.PerspectiveCamera(28,innerWidth/innerHeight,.05,60)
+
+// ?kart=gere|all  &lod=1  &driver (manichino di ingombro)  &turn=1 &v=20 &time=.5  &w=x,y,z mira
+import {buildKart} from './kart.js'
+import {RACERS,byId} from './racers.js'
+const o=new T.Group(),ids=q.get('kart')==='all'?RACERS.map(r=>r.id):(q.get('kart')||'gere').split(','),T0=performance.now(),ks=[]
+for(const [i,id] of ids.entries()){const t=performance.now(),k=buildKart({...byId[id],...(q.get('chassis')?{chassis:q.get('chassis')}:{}),...(q.get('prop')?{prop:q.get('prop')}:{})},{lod:+(q.get('lod')||0)});let tri=0,n=0;k.root.traverse(m=>{if(m.isMesh){n++;tri+=m.geometry.index.count/3}})
+ const br={};k.root.traverse(m=>{if(m.isMesh)br[m.name||'ruota']=(br[m.name||'ruota']||0)+Math.round(m.geometry.index.count/3)});if(q.has('stat'))console.warn(JSON.stringify(br));console.warn(id,Math.round(performance.now()-t)+'ms',n+' draw',Math.round(tri)+' tri');ks.push(k)
+ if(ids.length>1)k.root.position.set((i%4-1.5)*-3.1,0,(i>3?-1:1)*2.2+ (q.has('row')?0:0))
+ if(q.has('driver')){const g=new T.Group(),m=mat('cloth',{color:0xd8a070}),el=(x,y,z,a,b,c)=>{const e=new T.Mesh(new T.SphereGeometry(1,24,16),m);e.position.set(x,y,z);e.scale.set(a,b,c);g.add(e)};el(0,.38,0,.33,.42,.28);el(0,1.25,.02,.56,.58,.54);for(const j of [-1,1]){el(j*.33,.52,.68,.17,.17,.17);el(j*.40,.55,.30,.12,.12,.32);el(j*.2,.1,.4,.15,.15,.4)};g.position.copy(k.seat);k.body.add(g)}
+ if(q.has('pilota')){const {buildDriver}=await import('./character.js'),D=await buildDriver(id,{});D.root.position.copy(k.seat);k.body.add(D.root);D.update?.({v:+(q.get('v')||0),turn:+(q.get('turn')||0),drift:{dir:0,tier:0},slot:0},1/60,1);k.steering.rotation.z=D.wheel||0}
+ const c={v:+(q.get('v')||0),turn:+(q.get('turn')||0),boost:q.has('boost')?1:0,drift:{dir:+(q.get('drift')||0)}};let tt=0;for(let j=0;j<60*(+(q.get('time')||.6));j++){tt+=1/60;k.update(c,1/60,tt)}
+ o.add(k.root)}
+console.warn('totale',Math.round(performance.now()-T0)+'ms');s.add(o);if(q.has('floor')){s.add(floor)}
+
+const y=+(q.get('y')||0),d=+(q.get('d')||8),p=+(q.get('p')||.28)
+const views=(q.get('a')||'0').split(',').map(Number)
+const draw=()=>{const w=innerWidth/views.length;r.setScissorTest(true);views.forEach((a,i)=>{const t=a*Math.PI/180
+ r.setViewport(i*w,0,w,innerHeight);r.setScissor(i*w,0,w,innerHeight);cam.aspect=w/innerHeight;cam.updateProjectionMatrix()
+ const W=(q.get('w')||'0,.75,0').split(',').map(Number);cam.position.set(W[0]+d*Math.sin(t)*Math.cos(p),W[1]+d*Math.sin(p),W[2]+d*Math.cos(t)*Math.cos(p));cam.lookAt(...W);r.render(s,cam)})}
+draw();window.ready=true
+if(q.has('spin'))r.setAnimationLoop(()=>{o.rotation.y+=.01;draw()})
+</script>

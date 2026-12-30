@@ -1,0 +1,25 @@
+<!doctype html><meta charset=utf-8><title>Studio asset</title><style>body{margin:0;overflow:hidden;background:#9ec9e8}</style>
+<script type=importmap>{"imports":{"three":"/three.module.js"}}</script>
+<script type=module>
+// STUDIO: guarda un asset da solo. ?live=gere ricalcola la scultura dal vivo, ?a=angolo ?p=altezza ?d=distanza ?y=mira
+import * as T from 'three'
+import {initLook,mat,toGeometry} from './look.js'
+const q=new URLSearchParams(location.search),r=new T.WebGLRenderer({antialias:true,preserveDrawingBuffer:true})
+r.setPixelRatio(Math.min(2,devicePixelRatio));r.setSize(innerWidth,innerHeight);document.body.append(r.domElement)
+r.toneMapping=T.NoToneMapping;r.shadowMap.enabled=true;r.shadowMap.type=T.PCFShadowMap
+initLook(r)
+const s=new T.Scene();s.background=new T.Color(q.get('bg')||'#9ec9e8')
+const sun=new T.DirectionalLight(0xffeccc,2.5);sun.position.set(3,6,5);sun.castShadow=true;sun.shadow.mapSize.set(2048,2048);sun.shadow.radius=3;sun.shadow.bias=-.0004;sun.shadow.normalBias=.02
+Object.assign(sun.shadow.camera,{left:-4,right:4,top:4,bottom:-4});s.add(sun,new T.HemisphereLight(0xcfe6ff,0xe8c39a,1.15))
+const floor=new T.Mesh(new T.CircleGeometry(12,64),new T.MeshStandardMaterial({color:0xcbb08a}));floor.rotation.x=-Math.PI/2;floor.receiveShadow=true
+const cam=new T.PerspectiveCamera(28,innerWidth/innerHeight,.05,60)
+const mod=await import('./studio-scene.js');const o=await mod.build(q,s,r);s.add(o);if(q.has('floor')){s.add(floor)}
+o.traverse(m=>{if(m.isMesh)m.castShadow=m.receiveShadow=true})
+const y=+(q.get('y')||0),d=+(q.get('d')||3),p=+(q.get('p')||.08)
+const views=(q.get('a')||'0').split(',').map(Number)
+const draw=()=>{const w=innerWidth/views.length;r.setScissorTest(true);views.forEach((a,i)=>{const t=a*Math.PI/180
+ r.setViewport(i*w,0,w,innerHeight);r.setScissor(i*w,0,w,innerHeight);cam.aspect=w/innerHeight;cam.updateProjectionMatrix()
+ cam.position.set(d*Math.sin(t)*Math.cos(p),y+d*Math.sin(p),d*Math.cos(t)*Math.cos(p));cam.lookAt(0,y,0);r.render(s,cam)})}
+draw();window.ready=true
+if(q.has('spin'))r.setAnimationLoop(()=>{o.rotation.y+=.01;draw()})
+</script>
