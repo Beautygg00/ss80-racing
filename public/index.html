@@ -25,7 +25,7 @@ canvas{display:block}
 <body>
 <div id="load" role="status"><div class="bg"></div><div class="pic" hidden></div><b class="logo" hidden>SS80</b><div class="trk" hidden><div><div class="nm"></div><span class="sb"></span></div><div class="map"></div></div>
 <div class="low"><div class="row"><span id="loadtext">Scaldiamo i motori</span><span class="pc">0%</span></div><div class="bar" role="progressbar" aria-valuemin="0" aria-valuemax="100"><div class="fill"></div></div></div></div>
-<a id="osm" href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">© OpenStreetMap contributors · ODbL</a>
+<a id="osm" href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">© OpenStreetMap contributors · ODbL<span id="ver"></span></a>
 <script>
 // CARICAMENTO: copertina con barra vera, usata all'apertura e prima di ogni pista. La regia chiama loader.set(0..1,testo) a ogni passo finito.
 (()=>{const l=document.getElementById('load'),q=s=>l.querySelector(s),pic=q('.pic'),trk=q('.trk'),logo=q('.logo'),fill=q('.fill'),bar=q('.bar');let at=0,timer=0

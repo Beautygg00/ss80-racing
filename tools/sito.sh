@@ -23,6 +23,7 @@ const fresh=async v=>{if(v===V)return false;try{if(sessionStorage.ss80agg===v)re
 window.aggiorna=async()=>fresh(await last())
 last().then(async v=>{if(await fresh(v))return
  const d='./g-'+v+'/',add=(type,o)=>document.body.append(Object.assign(document.createElement('script'),{type,...o}))
+ const e=document.getElementById('ver');if(e)e.textContent=' · versione '+v.slice(0,4) // per capirsi: "che versione vedi?"
  add('importmap',{textContent:JSON.stringify(${map[1]}).replaceAll('./',d)});add('module',{src:d+'game.js'})})})()
 </script>`)
 fs.writeFileSync(f,s)
