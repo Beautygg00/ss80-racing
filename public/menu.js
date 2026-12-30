@@ -86,6 +86,7 @@ const CSS=`
 #ss-menu .card.md{height:calc(19*var(--u))}#ss-menu .card.md svg{width:calc(12*var(--u));height:calc(12*var(--u));flex:none}#ss-menu .card.md .t{font-size:calc(2.1*var(--u));line-height:1.2}#ss-menu .card.md .t b{font-size:calc(4.2*var(--u))}
 #ss-menu.cup .card.trk,#ss-menu.cup .city .ln{pointer-events:none}#ss-menu.cup .card.trk.sel,#ss-menu.cup .card.trk.hov{animation:none;transform:skewX(-7deg);background:linear-gradient(#4a90ff,#1c62f2 55%,#134bd0)}#ss-menu.cup .card.trk .t{color:#fff}#ss-menu.cup .card.trk.hov{border-color:var(--sun);transform:skewX(-7deg) translateX(calc(1.2*var(--u)))}
 #ss-menu.cup .city .ln{opacity:1}#ss-menu.cup .city .ln .a{stroke-width:15px}#ss-menu.cup .city .ln .b{stroke-width:8px}#ss-menu.cup .city .ln.sel .a{stroke-width:19px}#ss-menu.cup .city .ln.sel .b{stroke-width:11px}
+#ss-menu .nn{font-size:calc(9*var(--u));width:calc(9*var(--u));text-align:center;-webkit-text-stroke:.16em var(--ink);paint-order:stroke fill}#ss-menu .tile.preso{filter:saturate(.35) brightness(.7)}#ss-menu .p1.fisso{background:#fff}
 #ss-menu .card.hov:not(.sel){background:linear-gradient(#8fc0ff,#3f86ff 55%,#1c62f2);transform:skewX(-7deg) translateX(calc(1.2*var(--u)))}
 #ss-menu .steps{display:flex;gap:calc(1*var(--u));font-size:calc(2.1*var(--u))}
 #ss-menu .steps span{display:flex;align-items:center;gap:.6em;padding:.55em .9em .45em;border-radius:.4em;transform:skewX(-9deg);background:#0004;color:#a9b2e6}#ss-menu .steps .now{background:#fff;color:var(--ink)}#ss-menu .steps .done{color:#fff;background:#1c62f2}
@@ -150,8 +151,9 @@ export function createMenu(opts={}){
  root.innerHTML=`<div class="city" data-s="map"><div class="w" style="width:${MAP.w}px;height:${MAP.h}px"><img alt="Cartina di Padova" src="${HERE}cartina${mobile?'-s.webp" loading="lazy':'.webp'}"><svg viewBox="${MAP.x0} ${MAP.z0} ${MAP.w} ${MAP.h}"><rect class="veil" x="${MAP.x0-3000}" y="${MAP.z0-3000}" width="9000" height="9000"/></svg>${MAP.labels.map(([t,[x,z],s])=>`<b class="pl ${s?'ss':'k'}" style="left:${x-MAP.x0}px;top:${z-MAP.z0}px">${t}</b>`).join('')}<div class="via"><i></i></div><div class="me"><i></i></div></div></div>
  <div class="cap k" data-s="map"><div class="ph">${tracks.map(t=>`<img alt="" src="${HERE}pista-${t.query}.jpg">`).join('')}</div><div><div class="nm"></div><span></span></div></div>
  <div class="edge e0"></div><div class="edge e1"></div><div class="edge e2"></div><div class="slab"><i></i></div>
- <div class="home" data-s="title"><div class="lg">${LOGO}</div><div class="press k">PREMI PER INIZIARE</div><button class="btn go"><span>GIOCA DA SOLO<small>COPPA O CORSA SINGOLA</small></span></button><button class="btn duo"><span>CON GLI AMICI<small>ONLINE, FINO A 8</small></span></button><button class="btn how"><span>COME SI GUIDA</span></button></div>
+ <div class="home" data-s="title"><div class="lg">${LOGO}</div><div class="press k">PREMI PER INIZIARE</div><button class="btn go"><span>GIOCA DA SOLO<small>COPPA O CORSA SINGOLA</small></span></button><button class="btn duo"><span>CON GLI AMICI<small>ONLINE, FINO A 8</small></span></button>${opts.local?'<button class="btn loc"><span>SCHERMO DIVISO<small>DA 2 A 4 SU QUESTO COMPUTER</small></span></button>':''}<button class="btn how"><span>COME SI GUIDA</span></button></div>
  <div class="panel list" data-s="mode"><header>${LOGO}</header><div class="ttl k">COME VUOI CORRERE?</div><button class="card md k">${CUPSVG}<span class="t"><b>COPPA PADOVA</b>${cupN} GARE DI FILA, UNA CLASSIFICA</span></button><button class="card md k">${FLAGSVG}<span class="t"><b>CORSA SINGOLA</b>UNA GARA SULLA MAPPA CHE VUOI</span></button></div>
+ <div class="panel list" data-s="local"><header>${LOGO}</header><div class="ttl k">IN QUANTI SIETE?</div>${[2,3,4].map(n=>`<button class="card md num k"><span class="nn">${n}</span><span class="t"><b>${n} GIOCATORI</b><span class="wh"></span></span></button>`).join('')}</div>
  <div class="panel list" data-s="level"><header>${LOGO}</header><div class="ttl k">QUANTO TOSTI?</div>${(opts.levels||[]).map((l,i)=>`<button class="card md lv k">${STARS(i+1)}<span class="t"><b>${l.name}</b>${l.text}</span></button>`).join('')}</div>
  <div class="panel list" data-s="stanza"><header>${LOGO}</header><div class="ttl k">CORRI CON GLI AMICI</div><button class="card md k new">${FLAGSVG}<span class="t"><b>CREA STANZA</b>RICEVI UN NUMERO DA DIRE AGLI AMICI</span></button><button class="card md k join">${KEYSVG}<span class="t"><b>ENTRA</b>UN AMICO TI HA DATO IL NUMERO</span></button></div>
  <div class="panel list" data-s="comandi"><header>${LOGO}</header><div class="ttl k">COME SI GUIDA</div><dl class="com k">${(mobile?[['POLLICE SINISTRO','STERZI. IL KART ACCELERA DA SOLO'],['DRIFT','TIENILO IN CURVA: QUANDO LASCI HAI IL TURBO'],['USA','LANCI L\'OGGETTO PRESO DAI CUBI'],['MOSSA','IL TUO COLPO SPECIALE, QUANDO È CARICO'],['▼','FRENI E VAI INDIETRO']]:[['↑ ↓','ACCELERI E FRENI'],['← →','STERZI'],['SPAZIO','DRIFT: TIENILO IN CURVA, QUANDO LASCI HAI IL TURBO'],['E','LANCI L\'OGGETTO PRESO DAI CUBI'],['Q','LA TUA MOSSA SPECIALE, QUANDO È CARICA'],['R','TORNI IN PISTA SE SEI BLOCCATO']]).map(([k,t])=>`<dt>${k}</dt><dd>${t}</dd>`).join('')}</dl><p class="cred">Musica: “Midnight Cruiser” di Zane Little (CC0). “Funkorama” Kevin MacLeod (<a href="https://incompetech.com" target="_blank" rel="noopener">incompetech.com</a>), Licensed under Creative Commons: By Attribution 4.0, <a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener">creativecommons.org/licenses/by/4.0</a>, adattata.</p></div>
@@ -162,9 +164,9 @@ export function createMenu(opts={}){
  <div class="panel list maps" data-s="map"><header>${LOGO}</header><div class="ttl k">SCEGLI LA MAPPA</div><div class="scr"></div></div>
  ${mobile?'':`<div class="keys k"><span><kbd>${KEY(0)}</kbd><kbd>${KEY(90)}</kbd><kbd>${KEY(-90)}</kbd><kbd>${KEY(180)}</kbd>SCEGLI</span><span><kbd>INVIO</kbd>AVANTI</span><span class="esc"><kbd>ESC</kbd>INDIETRO</span></div>`}
  <button class="mus" aria-label="Musica"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M9 18V5l11-2v13"/><g fill="currentColor"><circle cx="6.2" cy="18" r="2.6"/><circle cx="17.2" cy="16" r="2.6"/></g><path class="no" d="M3 3l18 18" stroke="#f0282d" stroke-width="3.4"/></svg></button>
- <footer data-s="mode level stanza numero comandi pilot map"><button class="btn back"><span>INDIETRO</span></button><div class="sp"></div><div class="steps k"></div><div class="sp"></div><button class="btn go fwd"><span></span></button></footer><div class="stat" hidden></div>`
+ <footer data-s="local mode level stanza numero comandi pilot map"><button class="btn back"><span>INDIETRO</span></button><div class="sp"></div><div class="steps k"></div><div class="sp"></div><button class="btn go fwd"><span></span></button></footer><div class="stat" hidden></div>`
  document.body.append(root)
- const q=s=>root.querySelector(s),grid=q('.grid'),name=q('.name'),stat=q('.stat'),icons={},fwd=q('.fwd'),back=q('.back'),home=[q('.home .go'),q('.duo'),q('.how')],shots=[...root.querySelectorAll('.cap img')],sections=[...root.children].filter(e=>e.dataset.s)
+ const q=s=>root.querySelector(s),grid=q('.grid'),name=q('.name'),stat=q('.stat'),icons={},fwd=q('.fwd'),back=q('.back'),home=[q('.home .go'),q('.duo'),q('.loc'),q('.how')].filter(Boolean),shots=[...root.querySelectorAll('.cap img')],sections=[...root.children].filter(e=>e.dataset.s)
  for(const m of shots)m.onerror=()=>m.remove()
  const ico=k=>{if(!icons[k]){let c;try{c=icon?.(k)}catch{}icons[k]=canvasOf(c||drawIcon(k),224)}return icons[k]}
  const cols=Math.max(4,Math.ceil(racers.length/2));grid.style.setProperty('--cols',cols);grid.classList.toggle('wide',cols>4) // sempre due righe
@@ -181,7 +183,18 @@ export function createMenu(opts={}){
  const modes=[...root.querySelectorAll('[data-s=mode] .card.md')];modes.forEach((b,i)=>b.onclick=()=>{setCup(!i);next()})
  const lvs=[...root.querySelectorAll('.lv')],setLevel=(i,quiet)=>{level=i;lvs.forEach((b,j)=>b.classList.toggle('sel',j===i));if(!quiet){sound('select');opts.onLevel?.(i);label()}}
  lvs.forEach((b,i)=>b.onclick=()=>{setLevel(i);next()})
- home[2].onclick=()=>go('comandi',1)
+ q('.how').onclick=()=>go('comandi',1)
+ // schermo diviso: quanti siete, poi ognuno sceglie il pilota a turno (picks = chi ha gia' scelto)
+ const nums=[...root.querySelectorAll('.num')];let duo=false,many=2,picks=[]
+ const seatsText=()=>nums.forEach((b,i)=>{const s=opts.local(i+2);b.querySelector('.wh').textContent=s.miss?'COLLEGA ANCORA '+s.miss+' CONTROLLER E PREMI UN TASTO':s.who.map(w=>w.name).join(' + ')})
+ const setMany=(n,quiet)=>{many=n;nums.forEach((b,i)=>b.classList.toggle('sel',i+2===n));if(!quiet){sound('select');label()}}
+ nums.forEach((b,i)=>b.onclick=()=>{setMany(i+2);next()})
+ for(const n of ['gamepadconnected','gamepaddisconnected'])addEventListener(n,()=>{if(step==='local')seatsText()})
+ const turn=()=>{tiles.forEach((t,i)=>{t.querySelector('.fisso')?.remove();const k=duo?picks.indexOf(i):-1;t.classList.toggle('preso',k>=0);if(k>=0)t.append(el('span','p1 k fisso',k+1+'P'))})
+  p1.textContent=(duo?picks.length+1:1)+'P';tagText();label()}
+ const tagText=()=>{const r=racers[sel];q('.tag span').textContent=duo?'GIOCATORE '+(picks.length+1)+' · '+(opts.local(many).who[picks.length]?.name||''):'N. '+r.number+' · '+r.tag}
+ const freeFrom=(i,d)=>{while(duo&&picks.includes(i))i=(i+d+racers.length)%racers.length;return i}
+ const team=()=>duo?[...picks,sel].map(i=>racers[i].id):undefined
  // primo gesto: i browser non fanno suonare niente prima. Sveglia la musica e fa entrare i pulsanti, senza premerne nessuno
  if(opts.press){root.classList.add('zitto')
   const wake=e=>{if(root.hidden||!document.querySelector('#ss-menu.zitto')||e.repeat||e.metaKey||e.ctrlKey||!window.ready)return;e.stopImmediatePropagation();e.preventDefault();for(const n of ['click','keydown'])removeEventListener(n,wake,true)
@@ -190,7 +203,8 @@ export function createMenu(opts={}){
  const mus=q('.mus'),lit=()=>{mus.classList.toggle('off',!opts.music?.on);mus.setAttribute('aria-pressed',!!opts.music?.on);mus.title=(opts.music?.on?'Togli':'Rimetti')+' la musica (M)'};mus.hidden=!opts.music;mus.onclick=()=>{opts.music.toggle();lit();mus.blur()};lit()
  let level=opts.level??1,cup=cupN>1,shown=-1,sel=-1,map=-1,step='title',foot=0,friend=false,join=false,digits='',guest=!!opts.invited,waiting=false
  fwd.onclick=()=>next();back.onclick=()=>prev()
- home[0].onclick=()=>{friend=false;setCup(cupN>1);go(flow()[1],1)};home[1].onclick=()=>{friend=true;setCup(false);go('stanza',1)};home.forEach((b,i)=>b.onpointerenter=()=>{foot=i;mark()})
+ if(opts.local)q('.loc').onclick=()=>{friend=false;duo=true;picks=[];turn();setCup(false);go('local',1)}
+ home[0].onclick=()=>{friend=duo=false;turn();setCup(cupN>1);go(flow()[1],1)};home[1].onclick=()=>{friend=true;duo=false;turn();setCup(false);go('stanza',1)};home.forEach((b,i)=>b.onpointerenter=()=>{foot=i;mark()})
  const rooms=[q('.new'),q('.join')],side=b=>{join=b;rooms.forEach((e,i)=>e.classList.toggle('sel',join===!!i));label()}
  rooms.forEach((b,i)=>b.onclick=()=>{side(!!i);next()})
  // numero: tasti a schermo (niente tastiera del telefono) oppure cifre della tastiera
@@ -199,11 +213,11 @@ export function createMenu(opts={}){
  for(const b of root.querySelectorAll('.tasti .btn'))b.onclick=()=>digit(b.dataset.n)
  const mark=()=>home.forEach((b,i)=>b.classList.toggle('on',i===foot))
  function fitName(){name.style.fontSize='';const w=name.offsetWidth,m=q('.pil').clientWidth*.95;if(w>m)name.style.fontSize=parseFloat(getComputedStyle(name).fontSize)*m/w+'px'}
- const flow=()=>guest?['title','pilot','map']:friend?(join?['title','stanza','numero']:['title','stanza','pilot','map']):['title','mode','level','pilot','map']
+ const flow=()=>guest?['title','pilot','map']:friend?(join?['title','stanza','numero']:['title','stanza','pilot','map']):['title',...(duo?['local']:[]),'mode','level','pilot','map']
  function setCup(b){cup=b&&cupN>1;modes.forEach((m,i)=>m.classList.toggle('sel',cup===!i));root.classList.toggle('cup',cup);q('.maps .ttl').textContent=cup?'COPPA PADOVA: '+cupN+' GARE':'SCEGLI LA MAPPA'
   cards.forEach((c,i)=>{const n=cupIds.indexOf(i);c.hidden=cup&&n<0;c.querySelector('b').textContent=(cup?n+1+'. ':'')+tracks[i].name});if(cup)pickMap(cupIds[0],true);label()}
  function label(){fwd.firstChild.textContent=waiting?'IN ATTESA':step==='comandi'?'HO CAPITO':guest||step==='numero'?'ENTRA!':step!=='map'?'AVANTI':friend?'CREA!':cup?'VIA!':'GARA!';fwd.disabled=waiting||step==='numero'&&digits.length<5;back.firstChild.textContent=waiting?'ANNULLA':'INDIETRO'
-  const say={stanza:['STANZA',join?'ENTRA':'CREA'],numero:['NUMERO',''],mode:['MODALITÀ',cup?'COPPA':'SINGOLA'],level:['LIVELLO',opts.levels?.[level]?.name],pilot:['PILOTA',racers[sel]?.name],map:[cup?'GARE':'MAPPA','']},F=flow().slice(1),n=F.indexOf(step)
+  const say={local:['GIOCATORI',many+' GIOCATORI'],stanza:['STANZA',join?'ENTRA':'CREA'],numero:['NUMERO',''],mode:['MODALITÀ',cup?'COPPA':'SINGOLA'],level:['LIVELLO',opts.levels?.[level]?.name],pilot:[duo?'PILOTA '+(picks.length+1):'PILOTA',racers[sel]?.name],map:[cup?'GARE':'MAPPA','']},F=flow().slice(1),n=F.indexOf(step)
   q('.steps').replaceChildren(...F.map((k,i)=>{const e=el('span',i===n?'now':i<n?'done':'');e.textContent=say[k][i<n?1:0];return e}))}
  // in coppa le mappe si guardano soltanto: i percorsi si accendono uno alla volta, in ordine di gara
  let tour=0
@@ -212,21 +226,24 @@ export function createMenu(opts={}){
   step=to;root.dataset.step=to;stat.hidden=true
   for(const e of sections)e.toggleAttribute('data-on',!e.dataset.s.split(' ').includes(to));const esc=q('.esc');if(esc)esc.hidden=to==='title'
   if(dir){sound(dir>0?'confirm':'select');for(const e of sections)if(!e.hasAttribute('data-on')&&e.matches('.panel,.home'))e.animate([{translate:dir*18+'% 0',opacity:0},{translate:'-1.5% 0',opacity:1,offset:.7},{translate:'0 0'}],{duration:300,easing:'ease-out'})}
-  if(to==='pilot')fitName();if(to==='stanza'){friend=true;digits='';showNum();side(join)}if(to==='numero'){friend=join=true;digits='';showNum()}if(to==='map'){q('.city .me i').replaceChildren(canvasOf(tiles[sel].querySelector('canvas'),256));fades();frame(true,true);requestAnimationFrame(()=>frame())}label();mark();document.activeElement?.blur?.()
+  if(to==='pilot'){tagText();fitName()}if(to==='local')seatsText();if(to==='stanza'){friend=true;digits='';showNum();side(join)}if(to==='numero'){friend=join=true;digits='';showNum()}if(to==='map'){q('.city .me i').replaceChildren(canvasOf(tiles[sel].querySelector('canvas'),256));fades();frame(true,true);requestAnimationFrame(()=>frame())}label();mark();document.activeElement?.blur?.()
  }
  function next(){
   if(waiting)return
+  if(step==='local'){const s=opts.local(many);if(s.miss){seatsText();sound('select');return status(many===3?'In 3 serve almeno un controller: collegalo e premi un tasto.':'In 4 servono almeno due controller: collegali e premi un tasto su ognuno.')}}
+  if(step==='pilot'&&duo&&picks.length<many-1){picks.push(sel);sound('confirm');pick(freeFrom(sel,1));turn();return}
   if(step==='title')home[foot].click()
   else if(step==='comandi')go('title',-1)
   else if(!guest&&step!==flow().at(-1)){const F=flow();go(F[F.indexOf(step)+1],1)}
   else if(step==='numero'){if(digits.length===5){sound('confirm');wait(true);opts.onOnline?.(map,digits)}}
-  else{sound('confirm');if(friend||guest){wait(true);opts.onOnline?.(map)}else if(cup)opts.onCup?.();else opts.onStart?.(map)}
+  else{sound('confirm');if(friend||guest){wait(true);opts.onOnline?.(map)}else if(cup)opts.onCup?.(team());else opts.onStart?.(map,team())}
  }
  function prev(){
   if(waiting){wait(false);status('');sound('select');guest=false;friend=true;opts.onCancel?.();label();return}
   if(step==='title')return
   if(step==='comandi')return go('title',-1)
   if(guest){guest=false;opts.onCancel?.();return go('title',-1)}
+  if(step==='pilot'&&duo&&picks.length){const i=picks.pop();sound('select');pick(i);turn();return}
   const F=flow();go(F[F.indexOf(step)-1],-1)
  }
  function wait(b){waiting=b;label()}
@@ -256,11 +273,11 @@ export function createMenu(opts={}){
  const names=[...root.querySelectorAll('.city .pl')],scr=q('.scr'),fades=()=>{scr.classList.toggle('up',scr.scrollTop>4);scr.classList.toggle('dn',scr.scrollTop+scr.clientHeight<scr.scrollHeight-4)};scr.onscroll=fades
 
  function pick(i,quiet){
-  if(i===sel)return;sel=i;const r=racers[i],it=ITEM[r.item]||{name:r.item,desc:''}
+  if(i===sel||duo&&picks.includes(i))return;sel=i;const r=racers[i],it=ITEM[r.item]||{name:r.item,desc:''}
   root.style.setProperty('--c',r.color);root.style.setProperty('--d',r.dark);root.style.setProperty('--a',r.accent);q('.slab i').dataset.n=r.number
   q('.slab i').animate([{clipPath:'polygon(0 0,0 0,-20% 100%,0 100%)'},{clipPath:'polygon(0 0,120% 0,100% 100%,0 100%)'}],{duration:320,easing:'cubic-bezier(.2,.8,.3,1)'})
   tiles.forEach((t,j)=>t.classList.toggle('sel',j===i));tiles[i].append(p1);p1.animate([{scale:0},{scale:1.4,offset:.6},{scale:1}],{duration:260})
-  q('.tag span').textContent='N. '+r.number+' · '+r.tag;name.textContent=name.dataset.t=r.name;fitName()
+  tagText();name.textContent=name.dataset.t=r.name;fitName()
   name.animate([{transform:'translateX(-60%) skewX(-24deg) scale(.8)',opacity:0},{transform:'translateX(3%) skewX(8deg) scale(1.05)',opacity:1,offset:.6},{transform:'none'}],{duration:330,easing:'ease-out'})
   for(const b of q('.pil').querySelectorAll('.bar'))[...b.children].forEach((s,j)=>{s.style.setProperty('--i',j);s.style.setProperty('--v',j<(r.stats?.[b.dataset.s]||0)?1:0)})
   q('.sig .ic').replaceChildren(ico(r.item));q('.sig b').textContent='MOSSA: '+it.name;q('.sig p').textContent=it.desc
@@ -273,9 +290,10 @@ export function createMenu(opts={}){
   const k=e.code,dx=(k==='ArrowRight'||k==='KeyD')-(k==='ArrowLeft'||k==='KeyA'),dy=(k==='ArrowDown'||k==='KeyS')-(k==='ArrowUp'||k==='KeyW'),n=racers.length,m=tracks.length
   if(dx||dy)e.preventDefault()
   if((dx||dy)&&!waiting){
-   if(step==='title'&&dy){foot=(foot+dy+3)%3;sound('select');mark()}
-   if(step==='pilot'){if(dx)pick((sel+dx+n)%n);else {const i=sel+dy*cols;pick(i<0?Math.min(n-1,i+2*cols):i>=n?(sel<cols?n-1:i%cols):i)}}
+   if(step==='title'&&dy){foot=(foot+dy+home.length)%home.length;sound('select');mark()}
+   if(step==='pilot'){if(dx)pick(freeFrom((sel+dx+n)%n,dx));else {const i=sel+dy*cols;pick(freeFrom(i<0?Math.min(n-1,i+2*cols):i>=n?(sel<cols?n-1:i%cols):i,1))}}
    if(step==='mode'){setCup(!cup);sound('select')}
+   if(step==='local')setMany((many-2+(dy||dx)+3)%3+2)
    if(step==='level')setLevel((level+(dy||dx)+lvs.length)%lvs.length)
    if(step==='stanza'){side(!join);sound('select')}
    if(step==='map'&&!cup)pickMap((map+(dy||dx)+m)%m)
@@ -287,7 +305,7 @@ export function createMenu(opts={}){
   if(k==='Escape'||k==='Backspace'){e.preventDefault();e.stopImmediatePropagation();prev()}
  })
  addEventListener('resize',()=>{fitName();fades();if(step==='map')frame(false,true)});document.fonts?.load("40px 'SS80 Kart'").then(()=>{fitName();for(const k in icons)if(!icon)delete icons[k]}).catch(()=>{})
- pick(0,true);setLevel(level,true);setCup(cup);pickMap(Math.min(track,tracks.length-1),true);go(guest?'pilot':'title');if(guest)status('Ti hanno invitato a correre! Scegli il pilota ed entra.')
+ pick(0,true);setMany(2,true);setLevel(level,true);setCup(cup);pickMap(Math.min(track,tracks.length-1),true);go(guest?'pilot':'title');if(guest)status('Ti hanno invitato a correre! Scegli il pilota ed entra.')
  return {root,go,wait,status,
   show(b,to){root.hidden=!b;if(!b)clearInterval(tour);if(b&&to){waiting=guest=false;go(to)}},
   setPortrait(id,c){const i=racers.findIndex(r=>r.id===id);if(i>=0)tiles[i].querySelector('canvas').replaceWith(canvasOf(c,256))},

@@ -5,9 +5,9 @@ const KIND=id=>/xbox|xinput|045e/i.test(id)?'xbox':/nintendo|joy-?con|pro contro
 // nomi scritti sui tasti: gas/conferma, freno/indietro, mossa, dietro, oggetto, drift, start, select
 const NAME={xbox:['A','B','X','Y','LB / LT','RB / RT','MENU','VISTA'],ps:['✕','○','□','△','L1 / L2','R1 / R2','OPTIONS','CREATE'],switch:['A','B','Y','X','L / ZL','R / ZR','+','−']}
 const CSS=`.padsel{outline:max(3px,.3vmin) solid #fff!important;outline-offset:2px;opacity:1!important}html[data-pad] .ss .touch{opacity:0}`
-export function createPad({mode,kart,onPress,onQuit,onLost}){
+export function createPad({mode,split=()=>false,kart,onPress,onQuit,onLost}){
  document.head.append(Object.assign(document.createElement('style'),{textContent:CSS}))
- let on=false,index=-1,kind='xbox',was=[],now=[],dirWas='',nextAt=0,resAt=0,resEl=null,focus=null,room=null,feel=null
+ let on=false,index=-1,kind='xbox',was=[],now=[],dirWas='',nextAt=0,resAt=0,resEl=null,focus=null,room=null;const felt={}
  const seenBefore={} // tasti gia' giu' su ogni controller: serve ad accorgersi di chi viene preso in mano
  const key=code=>{for(const t of ['keydown','keyup'])window.dispatchEvent(new KeyboardEvent(t,{code,bubbles:true,cancelable:true}))}
  const list=()=>[...navigator.getGamepads?.()||[]].filter(p=>p?.connected)
@@ -58,13 +58,17 @@ export function createPad({mode,kart,onPress,onQuit,onLost}){
   if(dir)key(dir);if(yes||start)key('Enter');else if(back)key('Escape');else if(sel)key('KeyM')
  }
  // --- vibrazione: guarda il kart e scatta quando succede qualcosa ---
- function rumble(strong,weak,ms){const v=pad()?.vibrationActuator;if(on&&v?.playEffect)v.playEffect('dual-rumble',{duration:ms,strongMagnitude:strong,weakMagnitude:weak}).catch(()=>{})}
- function shake(c){
-  const f={hit:(c.spin>0)+(c.launch>0)*2+(c.stun>0)*4,boost:c.boost||0,tier:c.drift.tier,air:c.air||0,v:c.v},o=feel;feel=f;if(!o)return
-  if(f.hit&&!o.hit)rumble(1,.8,380);else if(f.boost>o.boost+.15)rumble(.35,.7,220);else if(f.tier>o.tier)rumble(0,.25+f.tier*.15,90);else if(o.air>.35&&f.air<=0)rumble(.6,.3,120);else if(o.v-f.v>5)rumble(.7,.4,140)
+ function rumble(p,strong,weak,ms){const v=p?.vibrationActuator;if(v?.playEffect)v.playEffect('dual-rumble',{duration:ms,strongMagnitude:strong,weakMagnitude:weak}).catch(()=>{})}
+ function shake(c,p=on&&pad()){
+  if(!p)return
+  const f={hit:(c.spin>0)+(c.launch>0)*2+(c.stun>0)*4,boost:c.boost||0,tier:c.drift.tier,air:c.air||0,v:c.v},o=felt[p.index];felt[p.index]=f;if(!o)return
+  if(f.hit&&!o.hit)rumble(p,1,.8,380);else if(f.boost>o.boost+.15)rumble(p,.35,.7,220);else if(f.tier>o.tier)rumble(p,0,.25+f.tier*.15,90);else if(o.air>.35&&f.air<=0)rumble(p,.6,.3,120);else if(o.v-f.v>5)rumble(p,.7,.4,140)
  }
  return {
   get on(){return on},get startName(){return NAME[kind][6]},
+  // schermo diviso: un controller a testa, scelto per numero
+  all:list,feel:(i,c)=>shake(c,list().find(p=>p.index===i)),
+  names(i){const [a,,x,,l,r,,sel]=NAME[KIND(list().find(p=>p.index===i)?.id||'')];return {tag:{gas:a,drift:r,use:l,sp:x,rec:sel}}},
   // una volta a fotogramma, anche mentre si carica
   poll(){
    const t=performance.now(),all=list();if(!all.length)return
@@ -78,14 +82,16 @@ export function createPad({mode,kart,onPress,onQuit,onLost}){
    const old=was;was=now;seenBefore[p.index]=now
    const H=i=>now[i]&&!old[i]
    if(m==='race'&&!document.querySelector('.ss .res')){
+    if(split())return // ognuno il suo: li legge la regia con drive(numero)
     if(H(ok()))key('Enter');if(H(9))onQuit?.();if(H(8))key('KeyR');if(H(11))key('KeyM');shake(kart())
-   }else{feel=null;menus(m,go,H(ok()),H(no()),H(9),H(8),t)}
+   }else{for(const k in felt)delete felt[k];menus(m,go,H(ok()),H(no()),H(9),H(8),t)}
    dress()
   },
   // stesso formato di controls() in game.js; null se si sta usando altro
-  drive(){
-   const p=on&&pad();if(!p)return null
+  drive(i){
+   const p=i==null?on&&pad():list().find(q=>q.index===i);if(!p)return null
+   const sw=KIND(p.id)==='switch',ok=()=>sw?1:0,no=()=>sw?0:1
    const b=i=>p.buttons[i]?.pressed||p.buttons[i]?.value>.35,x=p.axes[0]||0,k=min(1,max(0,(abs(x)-.13)/.8)),brake=b(no()),down=(p.axes[1]||0)>.6||b(13)
-   return {steer:b(14)?-1:b(15)?1:sign(x)*k**1.25,gas:b(ok()),brake,drift:b(5)||b(7),use:b(4)||b(6),sp:b(2),back:brake||down,look:b(3)}
+   return {steer:b(14)?-1:b(15)?1:sign(x)*k**1.25,gas:b(ok()),brake,drift:b(5)||b(7),use:b(4)||b(6),sp:b(2),back:brake||down,look:b(3),quit:b(9),rec:b(8)}
   }}
 }

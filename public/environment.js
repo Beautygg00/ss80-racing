@@ -932,6 +932,7 @@ export async function buildEnvironment({scene,renderer,track,city,variant}){
   get streets(){return track.streets},
   materials:{ground:piazzaMat,stone:stoneMat},
   sun,
+  eye(p){sky.position.copy(p)}, // schermo diviso: il cielo segue chi si sta disegnando
   update(clock,camera){
    ripple.value=clock
    skyMat.uniforms.uTime.value=clock

@@ -112,6 +112,11 @@ createAudio({musicOn}) -> { resume(), mute(bool), setMusic(bool), engine({v,boos
 - Quota gratuita: 100.000 richieste al giorno; 15 pacchetti al secondo a testa (`SEND`). Non alzarla senza motivo.
 - Prove: `node tools/online-test.mjs [indirizzo] [persone] [ritardo ms] [secondi]` (8 giocatori finti, `GIRI=1` per una gara intera) e `node tools/online-browser.mjs` (due browser veri).
 
+## Schermo diviso
+- Da 2 a 4 persone sullo stesso computer (non sul telefono), menu SCHERMO DIVISO. In `game.js`: `team` = posti scelti, `players` = chi si comanda qui, ognuno con `hud`, `cam`, `inp`. Da soli e online `players` ha una voce sola. Per sapere se un kart e' di qualcuno qui: `mineIs(c)` / `playerOf(slot)`, non `slot===me`.
+- Comandi in `KB` e `seats()`: prima le tastiere (WASD, poi frecce), poi un controller a testa. In 3 serve almeno un controller, in 4 due.
+- Ogni riquadro ridisegna la citta': `splitFrame` aggiorna il mondo una volta e disegna N volte, `thin()` salta le cose piccole e lontane. Misurati a 1440x810: 60 fps in 2, circa 35 in 4.
+
 ## Come aggiungere
 - **Un pilota**: riga in `racers.js`, file `driver-<id>.js` (parti da uno esistente e da `driver-base.js`), corpo in `driver-body.js`, poi bake. I piloti sono 11 e corrono tutti (11 kart in gara, 8 persone online): menu, fila laterale, tabelle e punti (`POINTS` in `game.js`) seguono `RACERS.length`; se se ne aggiungono vanno ricontrollati, compresa la foto di gruppo in `ritrovo.js`. Matte e Pietro sono gemelli: il viso e' uno solo, `viso()` in `driver-pietro.js`.
 - **Oggetti e mosse**: due mondi separati in `items-logic.js`. `POOL` = oggetti veneti uguali per tutti, escono dai cubi con le probabilita' di `ODDS`. `SPECIALS` = mosse personali (tasto Q), si caricano con `CHARGE`: circa 2 per gara. Non mescolarli.

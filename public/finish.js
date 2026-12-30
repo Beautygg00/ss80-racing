@@ -67,10 +67,13 @@ export function post(renderer,scene,camera,low){
    #include <colorspace_fragment>
   }`})))
  const size=new T.Vector2()
- const draw=({boost=0,scene:sc=scene}={})=>{
-  renderer.getDrawingBufferSize(size);if(target.width!==size.x||target.height!==size.y)target.setSize(size.x,size.y)
+ const draw=({boost=0,scene:sc=scene,rect}={})=>{ // rect = riquadro in pixel della pagina (schermo diviso)
+  renderer.getDrawingBufferSize(size);if(rect){const k=renderer.getPixelRatio();size.set(Math.floor(rect.w*k),Math.floor(rect.h*k))}
+  if(target.width!==size.x||target.height!==size.y)target.setSize(size.x,size.y)
   u.px.value.set(1/size.x,1/size.y);u.near.value=camera.near;u.far.value=camera.far;u.boost.value=boost;u.aspect.value=size.x/size.y
-  renderer.setRenderTarget(target);renderer.render(sc,camera);renderer.setRenderTarget(null);renderer.render(view,quad)
+  renderer.setRenderTarget(target);renderer.render(sc,camera);renderer.setRenderTarget(null)
+  if(rect){const y=innerHeight-rect.y-rect.h;renderer.setViewport(rect.x,y,rect.w,rect.h);renderer.setScissor(rect.x,y,rect.w,rect.h);renderer.setScissorTest(true)}
+  renderer.render(view,quad);if(rect){renderer.setScissorTest(false);renderer.setViewport(0,0,innerWidth,innerHeight)}
  }
  draw.target=target;return draw
 }

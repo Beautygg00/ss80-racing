@@ -233,6 +233,7 @@ const CSS=`
 }
 .ss .hints{position:absolute;left:calc(57*var(--u));bottom:calc(3.8*var(--u));display:flex;gap:calc(1.25*var(--u));padding:calc(1.1*var(--u)) calc(1.5*var(--u));background:#17103fd9;border-radius:calc(1.6*var(--u));font-size:calc(1.68*var(--u));white-space:nowrap;transition:opacity .6s}
 @media(max-aspect-ratio:7/4){.ss .hints{left:50%;transform:translateX(-50%);bottom:calc(14*var(--u))}}
+.ss.pane{box-shadow:inset 0 0 0 2px var(--ink)}.ss.pane .toast{max-width:94%}.ss.pane .hints{left:58%;transform:translateX(-50%);bottom:calc(40*var(--u));width:max-content;max-width:76%;flex-wrap:wrap;justify-content:center;font-size:calc(2.5*var(--u))}
 .ss .hints span{display:flex;align-items:center;gap:.4em}.ss .hints kbd{font:inherit;color:var(--ink);background:#fff;border-radius:.35em;padding:.3em .5em .22em;box-shadow:0 .2em 0 #9fb0d6}.ss .hints kbd svg{display:block;width:.9em;height:.9em}
 /* arrivo */
 .ss .res{position:absolute;inset:0;z-index:2;--u:min(1vh,1.16vw);pointer-events:auto;background:linear-gradient(115deg,#1c62f2f0 0 20%,#17103fd9 60%,#17103f99);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:calc(1.8*var(--u))}
@@ -267,8 +268,8 @@ export function createHUD(opts={}){
  const kinds=['bacala','boccia','rossa','spritz','piccione','campana','prosecco','pizza','tram']
  const root=el('section','ss'+(touch?' tc':''));root.id='ss-hud';root.hidden=true
  root.innerHTML=`<canvas class="fx"></canvas><div class="blind"></div>
- <div class="slot"><div class="in"><div class="reel" hidden></div><div class="hold"></div></div><b class="k o n" hidden></b><b class="k key" hidden>E</b></div>
- <div class="sp" data-k="KeyQ"><div class="rg"></div><div class="bd"></div><b class="k key" hidden>Q</b></div>
+ <div class="slot"><div class="in"><div class="reel" hidden></div><div class="hold"></div></div><b class="k o n" hidden></b><b class="k key" hidden>${opts.keys?.tag.use||'E'}</b></div>
+ <div class="sp" data-k="KeyQ"><div class="rg"></div><div class="bd"></div><b class="k key" hidden>${opts.keys?.tag.sp||'Q'}</b></div>
  <div class="info"><div class="k street" hidden></div></div><div class="strip"></div>
  <div class="chips"><div class="chip k"><span class="ci"></span><span class="o coins">0</span></div><div class="chip k lapc"><small>GIRO</small><span class="o lap">1</span><s class="o laps">/${laps}</s></div><div class="chip k t"><span class="time"></span></div></div>
  <div class="pos k"><span class="big num" data-t="1">1</span><sup class="big" data-t="°">°</sup></div><div class="tot k o">/${racers.length||8}</div>
@@ -286,7 +287,7 @@ export function createHUD(opts={}){
   const NOTE='<path d="M4 9v6h4l5 4V5L8 9Z" fill="currentColor"/>',ON=SVG(NOTE+'<path d="M17 8q3 4 0 8"/>'),OFF=SVG(NOTE+'<path d="M17 9l5 6M22 9l-5 6"/>');let muted=false
   for(const [label,svg,fn] of [['Esci',SVG('<path d="M5 5 19 19M19 5 5 19"/>'),()=>press('Escape')],['Audio',ON,b=>{press('KeyM');muted=!muted;b.innerHTML=muted?OFF:ON}],['Torna in pista',SVG('<path d="M19 12a7 7 0 1 1-2-5M18 2v5h-5"/>'),()=>press('KeyR')]]){const b=el('button','tool',svg);b.setAttribute('aria-label',label);b.onclick=()=>fn(b);q('.info').append(b)}
   q('.touch').innerHTML=`<div class="pad" role="group" aria-label="Sterzo"><i>${ARROW(0)}</i><i>${ARROW(180)}</i></div><button data-k="Space" aria-label="Derapata"><span class="o">DRIFT</span></button><button data-k="ArrowDown" aria-label="Freno">${ARROW(-90)}</button><button data-k="KeyE" aria-label="Oggetto"><span class="o">USA</span></button>`
- }else{q('.touch').hidden=true;$hints.innerHTML=[[KEY(90),'GAS'],[KEY(0),''],[KEY(180),'STERZO'],['SPAZIO','DRIFT'],['E','OGGETTO'],['Q','MOSSA'],['C','DIETRO'],['R','RECUPERO'],['ESC','MENU']].map(([k,t])=>`<span><kbd>${k}</kbd>${t}</span>`).join('')}
+ }else{q('.touch').hidden=true;$hints.innerHTML=(opts.keys?Object.entries({gas:'GUIDI',drift:'DRIFT',use:'OGGETTO',sp:'MOSSA',rec:'RECUPERO'}).map(([k,t])=>[opts.keys.tag[k],k==='gas'&&opts.keys.pad!=null?'GAS':t]):[[KEY(90),'GAS'],[KEY(0),''],[KEY(180),'STERZO'],['SPAZIO','DRIFT'],['E','OGGETTO'],['Q','MOSSA'],['C','DIETRO'],['R','RECUPERO'],['ESC','MENU']]).map(([k,t])=>`<span><kbd>${k}</kbd>${t}</span>`).join('')}
 
  const last={};const ch=(k,v)=>last[k]!==v&&((last[k]=v),true)
  const pop=(e,up)=>e.animate(up?[{transform:'scale(1.6) rotate(-14deg)'},{transform:'scale(.86) rotate(6deg)',offset:.4},{transform:'scale(1.08) rotate(-3deg)',offset:.68},{transform:'none'}]
@@ -317,7 +318,7 @@ export function createHUD(opts={}){
  const fx=q('.fx'),fc=fx.getContext('2d');let want=0,amt=0,conf=[],raf=0,prev=0
  function tick(t){
   const dt=clamp((t-prev)/1000,0,.05);prev=t;amt+=(want-amt)*Math.min(1,dt*(want?9:5))
-  const W=innerWidth,H=innerHeight;if(fx.width!==W||fx.height!==H){fx.width=W;fx.height=H}else fc.clearRect(0,0,W,H)
+  const W=root.clientWidth,H=root.clientHeight;if(fx.width!==W||fx.height!==H){fx.width=W;fx.height=H}else fc.clearRect(0,0,W,H)
   if(amt>.02){const R=Math.hypot(W,H)/2;fc.save();fc.translate(W/2,H*.44)
    for(let i=0;i<44;i++){const a=Math.random()*6.283,w=.003+Math.random()*.009,r0=R*(.62+Math.random()*.3),l=R*1.15;fc.globalAlpha=amt*(.14+Math.random()*.36);fc.fillStyle=i%6?'#fff':'#fff3a0'
     fc.beginPath();fc.moveTo(Math.cos(a)*r0,Math.sin(a)*r0);fc.lineTo(Math.cos(a-w)*l,Math.sin(a-w)*l);fc.lineTo(Math.cos(a+w)*l,Math.sin(a+w)*l);fc.fill()}fc.restore()}
@@ -325,7 +326,7 @@ export function createHUD(opts={}){
   if(want||amt>.02||conf.length)raf=requestAnimationFrame(tick);else{raf=0;amt=0;fc.clearRect(0,0,W,H)}
  }
  const run=()=>{if(!raf){prev=performance.now();raf=requestAnimationFrame(tick)}}
- function confetti(n=140){const W=innerWidth,H=innerHeight;for(let i=0;i<n;i++)conf.push({x:Math.random()*W,y:-Math.random()*H*.9,vx:(Math.random()-.5)*60,vy:0,a:Math.random()*6,w:(Math.random()-.5)*7,s:Math.max(4,H*.008)*(1+Math.random()*.6),c:['#ffd60a','#f0282d','#1c62f2','#1fc46b','#fff','#ff7ad1'][i%6]});run()}
+ function confetti(n=140){const W=root.clientWidth,H=root.clientHeight;for(let i=0;i<n;i++)conf.push({x:Math.random()*W,y:-Math.random()*H*.9,vx:(Math.random()-.5)*60,vy:0,a:Math.random()*6,w:(Math.random()-.5)*7,s:Math.max(4,H*.008)*(1+Math.random()*.6),c:['#ffd60a','#f0282d','#1c62f2','#1fc46b','#fff','#ff7ad1'][i%6]});run()}
 
  // ----- classifica laterale -----
  const rows={}
@@ -368,7 +369,7 @@ export function createHUD(opts={}){
   if(kind==='bad'||kind==='info')t.style.setProperty('--g','linear-gradient(#fff,#fff)')
   $mid.replaceChildren(b)
   // testo lungo: si stringe da solo
-  const w=t.offsetWidth,max=innerWidth*.93;if(w>max)t.style.fontSize=parseFloat(getComputedStyle(t).fontSize)*max/w+'px'
+  const w=t.offsetWidth,max=root.clientWidth*.93;if(w>max)t.style.fontSize=parseFloat(getComputedStyle(t).fontSize)*max/w+'px'
   b.animate([{clipPath:'inset(-50% 100% -50% 0)'},{clipPath:'inset(-50% 0 -50% 0)'}],{duration:230,easing:'cubic-bezier(.2,.8,.3,1)'})
   t.animate([{transform:'translateX(60vw) rotate(-2.2deg) skewX(-30deg)'},{transform:'translateX(-4vw) rotate(-2.2deg) skewX(12deg)',offset:.55},{transform:'translateX(1vw) rotate(-2.2deg) skewX(-4deg)',offset:.8},{transform:'rotate(-2.2deg)'}],{duration:520,easing:'ease-out',fill:'backwards',delay:90})
   if(kind==='final')t.animate([{filter:'none'},{filter:'brightness(1.6)'},{filter:'none'}],{duration:260,iterations:5,delay:500})
@@ -480,7 +481,9 @@ export function createHUD(opts={}){
   layoutMap();if(frame++%2===0)drawMap(s.karts)
  }
  function reset(){endResults();$mid.replaceChildren();toast?.remove();toast=null;$blind.replaceChildren();clearTimeout(bt);want=0;conf=[];rolling=false;$reel.hidden=true;$slot.classList.remove('roll');hintT=0;$hints.hidden=true;lastMsg='';for(const k in last)delete last[k]}
- return {root,update,message,countdown,blind,hit,gotcha,results,reset,confetti,
+ // schermo diviso: l'HUD sta in un riquadro e si misura su quello
+ const pane=({x,y,w,h})=>{root.classList.add('pane');Object.assign(root.style,{inset:'auto',left:x+'px',top:y+'px',width:w+'px',height:h+'px'});root.style.setProperty('--u',Math.min(w,h)/100+'px');mapPx=0}
+ return {root,pane,update,message,countdown,blind,hit,gotcha,results,reset,confetti,
   setPortrait(id,c){faces[id]=c;rows[id]?.querySelector('canvas').replaceWith(canvasOf(c))},
   show(b){if(b){endResults();root.hidden=false}else if(!root.hidden){reset();root.hidden=true}}}
 }
