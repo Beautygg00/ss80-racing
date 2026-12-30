@@ -98,130 +98,6 @@ function makeLandmarkMats(envMap,stoneMat,brickMat,leadMat,roofMat,goldMat,darkM
  }
 }
 
-// 1. BASILICA DI SANTA GIUSTINA (OSM 131798543)
-// Facciata grezza in cotto, scalinata in marmo bianco, 3 portali, rosone, timpano, 8 cupole in piombo + campanile!
-export function buildSantaGiustina(parent,poly,ic,matsIn){
- const {grp,box,cyl,cone,oval}=mkHelpers(parent)
- const M=matsIn
- const f=faceToward(poly,ic[0],ic[1])
- if(!f)return
-
- // Centro del corpo basilica
- let cx=0,cz=0
- for(const [x,z] of poly.slice(0,-1)){cx+=x;cz+=z}
- cx/=poly.length-1;cz/=poly.length-1
-
- // Corpo facciata monumentale rivolto verso Prato della Valle (+Z locale = verso Prato!)
- const fg=grp(parent,f.cx,0,f.cz)
- fg.rotation.y=f.rotY
- const W=min(56,max(42,f.len*0.86)),H=27
-
- // Grande scalinata in marmo bianco a 6 gradini davanti alla facciata
- for(let i=0;i<6;i++){
-  box(fg,M.ivory,0,0.22+i*0.34,4.8-i*0.65,W*0.92-i*0.8,0.36,1.25+i*0.18)
- }
- // Facciata principale a mattoni a vista (3 campate tripartite)
- box(fg,M.brick,0,H*0.5+1.8,-0.8,W,H,4.2)
- // Zoccolatura in pietra chiara
- box(fg,M.ivory,0,3.1,1.35,W+0.5,2.6,0.5)
- // 4 grandi paraste verticali con capitelli bianchi
- for(const px of [-W*0.47,-W*0.18,W*0.18,W*0.47]){
-  box(fg,M.ivory,px,H*0.5+2.0,1.45,1.8,H-2.2,0.7)
-  box(fg,M.ivory,px,H+0.7,1.6,2.6,1.3,1.1)
- }
- // Cornicione orizzontale bianco + secondo ordine
- box(fg,M.ivory,0,H+1.8,1.5,W+1.4,1.3,1.5)
- // Grande timpano triangolare sopra il corpo centrale
- {
-  const s=new T.Shape()
-  s.moveTo(-W*0.29,0);s.lineTo(W*0.29,0);s.lineTo(0,8.2);s.closePath()
-  const tg=new T.ExtrudeGeometry(s,{depth:4.2,bevelEnabled:false})
-  tg.translate(0,0,-2.1)
-  const tm=new T.Mesh(tg,M.brick);tm.position.set(0,H+2.4,-0.8);fg.add(tm)
-  // Cornice rampante bianca del timpano
-  for(const side of [-1,1]){
-   const beam=box(fg,M.ivory,side*W*0.145,H+6.5,1.4,hypot(W*0.29,8.2)+0.9,0.95,0.85)
-   beam.rotation.z=-side*atan2(8.2,W*0.29)
-  }
-  // Croce dorata in cima
-  box(fg,M.gold,0,H+12.2,1.2,0.45,3.2,0.45)
-  box(fg,M.gold,0,H+12.8,1.2,1.8,0.45,0.45)
- }
- // 3 portali monumentali in pietra d'Istria
- for(const [px,pw,ph] of [[-W*0.32,4.4,7.6],[0,5.8,9.8],[W*0.32,4.4,7.6]]){
-  box(fg,M.ivory,px,2.2+ph/2,1.5,pw+1.8,ph+1.2,0.9)
-  box(fg,M.recess,px,2.0+ph/2,1.62,pw,ph,0.75)
-  box(fg,M.ivory,px,2.2+ph+0.9,1.75,pw+2.6,0.9,1.2)
- }
- // Grande rosone / oculo centrale sopra il portale maggiore
- cyl(fg,M.ivory,0,20.5,1.5,4.1,0.9,4.1,28).rotation.x=pi/2
- cyl(fg,M.glass,0,20.5,1.72,3.1,0.6,3.1,24).rotation.x=pi/2
- for(let i=0;i<8;i++){
-  const a=i*pi/4
-  const spoke=box(fg,M.ivory,sin(a)*1.55,20.5+cos(a)*1.55,2.0,0.28,3.1,0.22)
-  spoke.rotation.z=-a
- }
- // 2 finestre laterali centinate
- for(const sx of [-1,1]){
-  box(fg,M.ivory,sx*W*0.32,18.2,1.45,3.4,5.4,0.7)
-  box(fg,M.glass,sx*W*0.32,18.2,1.65,2.4,4.2,0.5)
- }
-
- // 8 cupole bizantine in piombo grigio-azzurro lucido su tamburi cilindrici finestrati!
- const domeSpecs=[
-  [0,-22,12.5,24,13.5], // Cupola centrale maggiore
-  [0,-48,10.5,23,11.5], // Cupola navata sud
-  [0,-74,9.2,22,10.0],  // Cupola presbiterio
-  [-24,-46,8.8,22,9.5], // Transetto ovest
-  [24,-46,8.8,22,9.5],  // Transetto est
-  [-19,-22,6.8,22,7.2], // Cappella NW
-  [19,-22,6.8,22,7.2],  // Cappella NE
-  [0,-95,6.8,21,7.4],   // Abside
- ]
- for(const [dx,dz,r,baseY,dh] of domeSpecs){
-  cyl(fg,M.brick,dx,baseY+dh*0.42,dz,r*1.02,dh*0.85,r*1.02,24)
-  cyl(fg,M.ivory,dx,baseY+dh*0.86,dz,r*1.08,1.15,r*1.08,24)
-  // Finestre del tamburo
-  const wn=max(6,Math.round(r))
-  for(let k=0;k<wn;k++){
-   const a=(k/wn)*pi*2
-   const wx=dx+sin(a)*(r*1.01),wz=dz+cos(a)*(r*1.01)
-   const win=box(fg,M.recess,wx,baseY+dh*0.45,wz,1.3,2.6,0.4)
-   win.rotation.y=a
-  }
-  // Cupola in piombo lucido
-  const dome=new T.Mesh(new T.SphereGeometry(r,26,18,0,pi*2,0,pi*0.56),M.lead)
-  dome.position.set(dx,baseY+dh*0.88,dz)
-  dome.scale.set(1,1.16,1)
-  fg.add(dome)
-  // Lanternino bianco + cuspide dorata + croce
-  const ly=baseY+dh*0.88+r*1.12
-  cyl(fg,M.ivory,dx,ly+1.9,dz,max(1.2,r*0.18),4.2,max(1.2,r*0.18),12)
-  cone(fg,M.lead,dx,ly+5.1,dz,max(1.4,r*0.21),2.8,12)
-  cyl(fg,M.gold,dx,ly+7.2,dz,0.18,2.2,0.18,8)
-  box(fg,M.gold,dx,ly+7.6,dz,1.1,0.22,0.22)
- }
-
- // Alto campanile in cotto e pietra di Santa Giustina (lato est/nord della basilica)
- const cp=grp(fg,W*0.52+10,0,-68)
- box(cp,M.brick,0,28,0,10.5,56,10.5)
- box(cp,M.ivory,0,28,0,11.0,1.2,11.0)
- box(cp,M.ivory,0,46,0,11.2,1.2,11.2)
- // Cella campanaria aperta ad archi
- for(let side=0;side<4;side++){
-  const s=grp(cp,0,50,0);s.rotation.y=side*pi/2
-  box(s,M.recess,0,0,5.15,5.2,7.2,0.5)
-  box(s,M.ivory,0,3.9,5.3,6.4,0.8,0.8)
-  box(s,M.ivory,-2.6,0,5.3,0.9,7.6,0.8)
-  box(s,M.ivory,2.6,0,5.3,0.9,7.6,0.8)
- }
- box(cp,M.ivory,0,56.5,0,12.2,1.5,12.2)
- // Tamburo ottagonale e cuspide conica
- cyl(cp,M.ivory,0,61.5,0,4.8,8.5,4.5,8)
- cone(cp,M.lead,0,74.5,0,4.9,18,8)
- cyl(cp,M.gold,0,84.8,0,0.22,3.4,0.22,8)
-}
-
 // 2. LOGGIA AMULEA (OSM 131997736) — Neo-gotico rosso terracotta e pietra d'Istria su 2 piani di archi ogivali!
 export function buildLoggiaAmulea(parent,poly,ic,matsIn){
  const {grp,box,cyl,oval,archBay}=mkHelpers(parent)
@@ -448,104 +324,6 @@ export function buildSanDaniele(parent,poly,trackPose,matsIn){
  cone(g,M.roof,W*0.38,H+9.6,-2.8,2.4,3.6,4)
 }
 
-// 7. BASILICA DI SANT'ANTONIO (IL SANTO, OSM 27198535) — Eroe dello skyline di Padova!
-export function buildIlSanto(parent,santoData,matsIn){
- if(!santoData)return
- const {grp,box,cyl,cone,oval,archBay}=mkHelpers(parent)
- const M=matsIn
- // Orientata leggermente verso Prato della Valle / Via Belludi (SW)
- const g=grp(parent,santoData.cx,0,santoData.cz)
- g.rotation.y=-0.62
-
- const W=42,H=24
- // Corpo basilica + facciata a capanna romanico-gotica in cotto padovano texturizzato
- const santoBrick=M.brick.clone()
- santoBrick.color=new T.Color().setRGB(.66,.92,.94)
- santoBrick.roughness=0.88
- santoBrick.emissive=new T.Color(0x6b4a3a);santoBrick.emissiveIntensity=.42
- const piombo=new T.MeshStandardMaterial({color:0x9a9c98,roughness:.75,metalness:.1})
- const santoVetro=new T.MeshStandardMaterial({color:0x3d4c5c,roughness:.3,metalness:.1})
- if(santoBrick.map){
-  const sm=santoBrick.map.clone();sm.repeat.set(3,3);sm.needsUpdate=true;santoBrick.map=sm
- }
- if(santoBrick.normalMap){
-  const sn=santoBrick.normalMap.clone();sn.repeat.set(3,3);sn.needsUpdate=true;santoBrick.normalMap=sn
- }
- const santoRecess=new T.MeshStandardMaterial({color:0x4a2920,roughness:0.92,metalness:0.0,envMapIntensity:0.18})
- box(g,santoBrick,0,H*0.5,-16,W,H,56)
- // Fianchi: contrafforti, archi ciechi con bifore illuminate e cornice ad archetti (prima erano muri lisci)
- for(const [fx,fz,ry,len] of [[-W/2,-16,-pi/2,56],[W/2,-16,pi/2,56],[0,-44,pi,W]]){const fl=grp(g,fx,0,fz),nb=Math.round(len/7),st=len/nb;fl.rotation.y=ry
-  for(let k=0;k<=nb;k++){const x=-len/2+k*st;box(fl,santoBrick,x,H*0.46,0.5,1.3,H*0.92,1.2);box(fl,M.ivory,x,H*0.92,0.55,1.6,0.5,1.5);if(k===nb)break
-   const c=x+st/2;archBay(fl,santoBrick,c,0,0.35,5.6,H*0.72,0.5,true);box(fl,santoRecess,c,H*0.3,0.06,4.0,H*0.56,0.1)
-   for(const j of [-1,1]){box(fl,santoVetro,c+j*0.75,H*0.36,0.16,0.9,H*0.2,0.1);box(fl,M.ivory,c+j*0.75,H*0.25,0.3,1.2,0.3,0.4)}
-   for(let q=0;q<5;q++)cyl(fl,M.ivory,x+1.2+q*1.15,H*0.84,0.2,0.42,0.3,0.42,12).rotation.x=pi/2}
-  box(fl,M.ivory,0,H-0.4,0.35,len+1,0.8,1.0);box(fl,M.ivory,0,0.7,0.35,len+1,1.4,0.7)
- }
- // Cornicioni orizzontali in pietra d'Istria sulla facciata
- box(g,M.ivory,0,22.4,12.2,W+0.6,0.48,1.2)
- box(g,M.ivory,0,24.0,12.2,W+1.0,0.55,1.4)
- // Grande timpano triangolare della facciata
- {
-  const s=new T.Shape()
-  s.moveTo(-W*0.52,0);s.lineTo(W*0.52,0);s.lineTo(0,11.5);s.closePath()
-  const tg=new T.ExtrudeGeometry(s,{depth:4.0,bevelEnabled:false});tg.translate(0,0,-2.0)
-  const tm=new T.Mesh(tg,santoBrick);tm.position.set(0,H,10.2);g.add(tm)
- }
- // 5 grandi arcate cieche gotiche sulla facciata con cornice in pietra d'Istria e nicchie calde in ombra
- for(let i=-2;i<=2;i++){
-  box(g,santoRecess,i*8.0,6.8,11.65,5.8,13.6,1.1)
-  archBay(g,M.roseBrick,i*8.0,0,12.5,7.8,14.5,1.2,true)
-  box(g,M.ivory,i*8.0,14.55,12.6,7.9,0.65,1.5)
-  box(g,M.ivory,i*8.0-3.55,6.8,12.55,0.55,13.6,1.15)
- }
- box(g,M.ivory,W*0.5-0.45,6.8,12.55,0.55,13.6,1.15)
- // Galleria orizzontale ad archetti (loggetta iconica del Santo!)
- box(g,santoRecess,0,18.2,12.0,W-2,3.4,1.6)
- for(let i=-7;i<=7;i++){
-  cyl(g,M.ivory,i*2.55,18.0,12.75,0.3,3.25,0.3,8)
- }
- box(g,M.ivory,0,19.8,12.6,W+1.0,0.7,1.55)
- box(g,M.ivory,0,16.45,12.6,W+1.0,0.5,1.5)
- // Rosone circolare + portale centrale bronzeo
- cyl(g,M.ivory,0,24.8,12.6,4.0,0.85,4.0,24).rotation.x=pi/2
- cyl(g,M.glass,0,24.8,12.88,2.95,0.52,2.95,20).rotation.x=pi/2
- box(g,M.ivory,0,4.5,12.85,6.8,9.0,1.2)
- box(g,santoRecess,0,4.0,13.1,4.8,7.8,0.8)
- box(g,M.gold,0,3.6,13.45,4.0,6.8,0.18)
- box(g,santoRecess,0,3.6,13.52,0.28,6.8,0.22)
-
- // 8 cupole bizantine argentee + alta cuspide conica centrale!
- for(const [dx,dz,r,by,dh] of [
-  [0,2,10.2,24,12],
-  [0,-18,10.5,24,13],
-  [0,-38,9.8,24,12],
-  [-19,-18,8.5,23,10],
-  [19,-18,8.5,23,10],
-  [-12,-42,6.5,22,8],
-  [12,-42,6.5,22,8],
- ]){
-  cyl(g,santoBrick,dx,by+dh*0.45,dz,r*1.02,dh,r*1.02,22)
-  cyl(g,M.ivory,dx,by+dh*0.92,dz,r*1.08,1.0,r*1.08,22)
-  const dm=new T.Mesh(new T.SphereGeometry(r,22,16,0,pi*2,0,pi*0.56),piombo)
-  dm.position.set(dx,by+dh*0.92,dz);dm.scale.set(1,1.18,1);g.add(dm)
-  cyl(g,M.ivory,dx,by+dh*0.92+r*1.2,dz,1.4,3.8,1.4,10)
-  cyl(g,M.gold,dx,by+dh*0.92+r*1.2+3.4,dz,0.2,2.4,0.2,8)
- }
- // Cuspide conica centrale slanciata iconica del Santo!
- cyl(g,santoBrick,0,39,-24,5.4,14,4.8,8)
- cone(g,piombo,0,58,-24,5.2,26,8)
- cyl(g,M.gold,0,72.5,-24,0.25,4.2,0.25,8)
- // Torri campanarie gemelle ottagonali ai lati del transetto
- for(const sx of [-1,1]){
-  const tx=sx*26,tz=-28
-  cyl(g,santoBrick,tx,28,tz,4.2,56,4.2,8)
-  cyl(g,M.ivory,tx,56.5,tz,4.6,1.4,4.6,8)
-  cyl(g,santoRecess,tx,52,tz,3.6,7.0,3.6,8)
-  cone(g,piombo,tx,67.5,tz,4.5,21,8)
-  cyl(g,M.gold,tx,79.2,tz,0.2,2.8,0.2,8)
- }
-}
-
 // 8. ORTO BOTANICO 1545 (OSM 30001347) — mura storiche circolari + serre in vetro turchese lucido!
 export function buildOrtoBotanico(parent,ortoData,matsIn){
  if(!ortoData)return
@@ -610,14 +388,12 @@ export function buildAllLandmarks({world,city,ic,track,envMap,stoneMat,brickMat,
  for(const b of city.buildings){
   const [id,h,poly,kind='std']=b
   if(poly.length<4)continue
-  if(kind==='santa_giustina')buildSantaGiustina(world,poly,ic,M)
-  else if(kind==='loggia_amulea')buildLoggiaAmulea(world,poly,ic,M)
+  if(kind==='loggia_amulea')buildLoggiaAmulea(world,poly,ic,M)
   else if(kind==='palazzo_zacco')buildPalazzoZacco(world,poly,ic,M)
   else if(kind==='palazzo_angeli')buildPalazzoAngeli(world,poly,ic,M)
   else if(kind==='foro_boario')buildForoBoario(world,poly,ic,M)
   else if(kind==='san_daniele')buildSanDaniele(world,poly,nearestSeg(poly),M)
  }
- buildIlSanto(world,city.santo,M)
  buildGattamelata(world,city.gattamelata,M)
  buildOrtoBotanico(world,city.orto,M)
 }

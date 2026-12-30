@@ -27,6 +27,7 @@ export function makeBot(track,line,c,rank=3,rnd=Math.random){
   for(const o of karts)if(o!==c){const ds=o.s-c.s;if(ds>.5&&ds<9&&abs(o.d-c.d)<1.7&&o.v<c.v+1.5)aim+=(c.d>=o.d?1:-1)*(1.9-ds*.12)}
   for(const [rs,rd] of track.pads){const ds=((rs-c.s)%track.L+track.L)%track.L;if(ds<26&&ds>2)aim=mix(aim,rd,.75*skill)}
   for(const [ps,pd,pr] of track.slicks||[]){const ds=((ps-c.s)%track.L+track.L)%track.L;if(ds<22&&abs(aim-pd)<pr+.9&&skill>.5)aim=pd+(aim>=pd?1:-1)*(pr+1)}
+  if(track.tram)aim=track.tram.avoid(c,aim)
   const g0=track.pose(c.s+look),lim=max(.3,g0.w-1.35);aim=clamp(aim,-lim,lim)
   const g=track.pose(c.s+look,aim),dir=atan2(g.x-c.x,c.z-g.z),delta=angle(dir-c.a)
   const want=2*sin(delta)/look*max(6,c.v)*1.18

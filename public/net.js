@@ -4,7 +4,7 @@
 const {sin,cos,max,min,hypot,round,exp,atan2,PI,abs}=Math,clamp=(v,a,b)=>max(a,min(b,v)),angle=a=>atan2(sin(a),cos(a))
 export const SITO='https://beautygg00.github.io/ss80-racing' // dove si gioca: finisce negli inviti
 export const STANZE='https://ss80-racing.baratin-geremia.workers.dev' // il server delle stanze, sempre lo stesso da qualunque pagina
-export const VERSIONE='2'            // alzala quando cambiano pacchetti, piste o regole: chi ha la pagina vecchia viene avvisato
+export const VERSIONE='3'            // alzala quando cambiano pacchetti, piste o regole: chi ha la pagina vecchia viene avvisato
 export const SEND=1/15               // secondi fra due pacchetti: ogni messaggio in arrivo consuma la quota gratuita di Cloudflare
 
 // ---- pacchetto: 6 byte di testa + 36 per kart ----

@@ -32,3 +32,7 @@ I tracciati seguono gli assi stradali con raccordi smussati e larghezze di gara 
 ## Per chi ci lavora
 
 Leggere AGENTS.md: regole, proprietari dei file, contratti, strumenti. La versione precedente e' nella cartella v3 e nel tag git `v3-originale`.
+
+## Crediti
+- Mappa: © OpenStreetMap contributors (ODbL).
+- Basilica del Santo, Santa Giustina, statue di Prato della Valle e tram: forme da [Padova in bici](https://github.com/Beautygg00/openpadova) (modelli CC BY 4.0), rifacimento di [Open Glasgow](https://github.com/thedigidon/open-glasgow) (codice MIT, the makers of Open Glasgow). Qui sono semplificate e hanno i materiali del gioco.

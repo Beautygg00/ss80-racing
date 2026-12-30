@@ -21,6 +21,8 @@ import {createHUD,baseCSS} from './hud.js'
 import {createMenu,outline} from './menu.js'
 import {createAudio} from './audio.js'
 import * as phone from './mobile.js'
+import {createTram} from './tram.js'
+import {createPigeons} from './piccioni.js'
 import {connect,follow,SITO,STANZE} from './net.js'
 import {createLobby} from './lobby.js'
 
@@ -46,7 +48,7 @@ initLook(renderer)
 await tick(.16,'Apriamo il garage')
 const city=await fetch('padova.json').then(r=>r.json())
 // --- pista: tutto cio' che cambia da una mappa all'altra ---------------------------
-let TRACK=null,variant=-1,world=null,track=null,line=null,L=1,env=null,props=null,sun=null,sunDir=new T.Vector3(-.5,.8,.4),fx=null,items=null,gags=null,hud=null,cityShade=null,lobbyStale=false,nearOnly=null
+let TRACK=null,variant=-1,world=null,track=null,line=null,L=1,env=null,props=null,sun=null,sunDir=new T.Vector3(-.5,.8,.4),fx=null,items=null,gags=null,hud=null,cityShade=null,lobbyStale=false,nearOnly=null,pigeons=null
 const cityLights=[],shaded=new WeakSet() // i materiali condivisi si modificano una volta sola; cambiando pista si aggiornano i valori
 const shade=(m,kind)=>{if(m&&!shaded.has(m)){shaded.add(m);cityShade?.patch(m,kind)}}
 function softSun(sun,r){ // ombra dinamica: segue solo kart e oggetti
@@ -64,6 +66,8 @@ async function loadWorld(i){
  lap('ambiente');await tick(.38,'Stendiamo l\'asfalto');const cityRoots=[...scene.children]
  optimize(scene,cityRoots,t=>env.update(t,camera),{lift:terrain.at,fine:mobile?phone.FINE:0});if(env.materials)scene.add(terrain.mesh(env.materials.ground,9.5,env.materials.stone));lap('unione citta')
  await tick(.56,'Montiamo le rampe');props=buildProps(scene,track)
+ if(TRACK.tram)track.tram=await createTram({scene,track,city,height:terrain.at,cfg:TRACK.tram})
+ pigeons=createPigeons({scene,track,height:terrain.at,flocks:TRACK.piccioni,each:mobile?6:9})
  // due ombre: quella della citta' e' calcolata una volta sola (lighting.js), quella dinamica segue solo kart e oggetti
  sun=env.sun;let light=null
  if(sun){
@@ -300,7 +304,7 @@ function simulate(dt){
    let u
    if(c.slot===me&&!c.finish&&!auto)u=inp
    else{u=bots[c.slot](H,karts,c.finish||c.slot===me?null:pace,raceTime);if(u.reset)spawnKeep(c,c.s);if(!c.finish&&c.slot!==me)items.botThink(c,H)}
-   c.tram>0?items.ride(c,H):step(track,c,H,u)
+   c.tram>0?items.ride(c,H):step(track,c,H,u);track.tram?.hit(c,H,raceTime)
    if(c.throwPulse){c.throwT=.45;c.throwPulse=0}
    if(!c.finish&&c.s>=LAPS*L){c.finish=raceTime;net?.send({t:'fin',slot:c.slot,time:raceTime});if(c.slot===me)finishMe()}
   }
@@ -499,7 +503,7 @@ function frame(now){
   if(c.finish&&clock>resultsAt&&!resultsShown)results()
   audio.engine({v:c.v,boost:c.boost>0,tier:c.drift.tier,drift:c.drift.dir!==0,air:c.air>0,gas:c.gas})
  }
- if(mode==='race'){fx.update(dt,camera);gags.update(dt);props.update(clock);env.update(clock,camera);nearOnly?.(camera)}
+ if(mode==='race'){fx.update(dt,camera);gags.update(dt);props.update(clock);env.update(clock,camera);nearOnly?.(camera);track.tram?.update(raceTime,dt,karts[me],audio);pigeons.update(dt,karts)}
  if(abs(camera.fov-cam.fov)>.01){camera.fov=cam.fov;camera.updateProjectionMatrix()}
  draw({scene,focus:mode==='menu'?0:0,boost:mode==='race'&&!c.finish?clamp((camera.fov-68)/12,0,1):0,flash:c.blind>0?1:0})
  // qualita' adattiva: se il Mac fatica abbassa la risoluzione, mai sotto 1

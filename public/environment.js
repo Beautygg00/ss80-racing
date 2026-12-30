@@ -23,6 +23,7 @@ import {
 } from './textures.js'
 import {bakeWorldLightmap,applyWorldLightmap} from './lightmap.js'
 import {buildAllLandmarks} from './landmarks.js'
+import {buildMonumenti} from './monumenti.js'
 
 const V=T.Vector3,pi=Math.PI,{sin,cos,abs,min,max,hypot,floor,atan2}=Math
 let seed=80
@@ -502,13 +503,7 @@ export async function buildEnvironment({scene,renderer,track,city,variant}){
    lampPost(world,ic[0]+(bm.cx-ic[0])*frac+tx*s*3.4,ic[1]+(bm.cz-ic[1])*frac+tz*s*3.4,5.1)
   }
  }
- for(const [x,z] of city.statues){
-  const o=group(world,x,0,z);o.rotation.y=atan2(x-ic[0],z-ic[1])
-  for(const [y,w,h] of [[0.28,1.52,0.64],[1.22,1.06,1.52],[2.02,1.38,0.22],[2.25,1.02,0.30]])box(o,stoneMat,0,y,0,w,h,w)
-  cyl(o,stoneMat,0,3.06,0,0.48,1.48,0.34,10);oval(o,stoneMat,0,3.78,0,0.45,0.55,0.34);oval(o,stoneMat,0,4.42,0,0.24,0.32,0.27)
-  const armSide=rand()>.5?1:-1
-  const arm=cyl(o,stoneMat,armSide*0.42,3.62,0.12,0.14,0.72,0.1,8);arm.rotation.z=armSide*(0.6+rand()*0.5);arm.rotation.x=-0.3-rand()*0.4
- }
+ for(const _ of city.statues)rand(),rand(),rand() // le statue vere stanno in monumenti.js; qui si tiene il passo dei numeri a caso, cosi' il resto della citta' non cambia
  // Fontana monumentale centrale di Prato
  cyl(world,stoneMat,ic[0],0.45,ic[1],7.4,0.96,7.4,48);cyl(world,stoneMat,ic[0],1.02,ic[1],7.8,0.22,7.8,48)
  cyl(world,waterMat,ic[0],0.96,ic[1],6.85,0.12,6.85,48)
@@ -541,12 +536,13 @@ export async function buildEnvironment({scene,renderer,track,city,variant}){
  for(const [x,z] of city.trees)if(nearTrack(x,z,185)&&!onRoad(x,z,2.3))tree(x,z,0.95+rand()*0.28)
  for(let i=0;i<city.island.length;i+=2){const [x,z]=city.island[i];tree(ic[0]+(x-ic[0])*0.77,ic[1]+(z-ic[1])*0.77,1.0+rand()*0.22)}
  for(const [x,z,h] of [[228,196,12],[236,204,10.5],[242,191,13],[222,208,11.5]])if(!onRoad(x,z,2.5))cypress(x,z,h)
+ const dentro=(x,z,p)=>{let k=false;for(let i=0,j=p.length-1;i<p.length;j=i++)if(p[i][1]>z!==p[j][1]>z&&x<(p[j][0]-p[i][0])*(z-p[i][1])/(p[j][1]-p[i][1])+p[i][0])k=!k;return k}
  // Alberi e lampioni decorativi intorno a Piazza del Santo (evita il vuoto attorno alla Basilica!)
  if(city.santo){
   const [scx,scz]=[city.santo.cx,city.santo.cz]
   for(const [ox,oz,isCyp] of [[-58,34,true],[-48,46,false],[-36,52,false],[-18,56,true],[18,52,false],[42,36,true],[52,18,false],[-62,-12,false],[-52,-34,true],[48,-24,true]]){
    const tx=scx+ox,tz=scz+oz
-   if(onRoad(tx,tz,4.5))continue
+   if(onRoad(tx,tz,4.5)||dentro(tx,tz,city.santo.poly))continue
    if(isCyp)cypress(tx,tz,11.5+rand()*2.5);else tree(tx,tz,1.05+rand()*0.25)
   }
   for(const [lx,lz] of [[-46,20],[-34,36],[-16,42],[8,38],[-22,22]]){
@@ -577,22 +573,7 @@ export async function buildEnvironment({scene,renderer,track,city,variant}){
   if(area<0)poly.reverse()
 
   if(variant===2&&(kind==='chiesa_santa_sofia'||id===131996556))continue // in vie.js
-  if(kind==='il_santo')continue // Costruito interamente da buildIlSanto in landmarks.js!
-  if(kind==='santa_giustina'){
-   const v=[],uv=[],ix=[],h=24.0
-   for(let i=1;i<poly.length;i++){
-    const p=poly[i-1],q=poly[i],dx=q[0]-p[0],dz=q[1]-p[1],len=hypot(dx,dz)
-    if(len<0.4)continue
-    const base=v.length/3
-    v.push(p[0],-0.2,p[1], q[0],-0.2,q[1], q[0],h,q[1], p[0],h,p[1])
-    uv.push(0,0, len/6,0, len/6,h/6, 0,h/6)
-    ix.push(base,base+2,base+1, base,base+3,base+2)
-    edge(p,q,h,0.72,0.7,stoneMat)
-   }
-   world.add(new T.Mesh(makeGeo(v,uv,ix),brickMat))
-   groundPoly(poly,h+0.02,roofMat,5)
-   continue
-  }
+  if(kind==='il_santo'||kind==='santa_giustina')continue // monumenti.js
   if(BESPOKE.has(kind)){
    let cx=0,cz=0;const n=poly.length-1
    for(let i=0;i<n;i++){cx+=poly[i][0];cz+=poly[i][1]}
@@ -619,17 +600,6 @@ export async function buildEnvironment({scene,renderer,track,city,variant}){
   pitchedRoof(id===131987848?palazzo.pianta:poly,h+0.05,min(4.6,max(2.0,h*0.22)),roofMat)
  }
 
- // Santa Giustina: i fianchi veri sono mattoni a vista con lesene e archi ciechi
- for(const b of activeBuildings)if(b[3]==='santa_giustina')for(let i=1;i<b[2].length;i++){
-  const p=b[2][i-1],q=b[2][i],dx=q[0]-p[0],dz=q[1]-p[1],len=hypot(dx,dz);if(len<5)continue
-  const n=Math.round(len/6.2),g=group(world,p[0],0,p[1]);g.rotation.y=-atan2(dz,dx)
-  for(let k=0;k<=n;k++){box(g,brickMat,k*len/n,11.6,.25,1.1,23.2,.7);if(k===n)break
-   const c=(k+.5)*len/n,r=len/n/2-.95,nm=blindMat;box(g,nm,c,9.2,.04,r*2,12,.12)
-   const a=addMesh(g,new T.CylinderGeometry(r,r,.12,18,1,false,0,pi*2),nm,c,15.2,.04);a.rotation.x=pi/2
-   addMesh(g,new T.TorusGeometry(r+.1,.16,6,16,pi),stoneMat,c,15.2,.12);box(g,stoneMat,c,2.4,.2,len/n-1.1,.35,.4)
-   if(k%2===0){box(g,stoneMat,c,11.5,.16,1.5,4.2,.12);box(g,glassGlowMat,c,11.5,.24,1.0,3.6,.08)}}
-  box(g,stoneMat,len/2,22.2,.4,len,.5,.9)
- }
  // Palazzo Zabarella: la torre merlata sull'angolo e' il punto di riferimento di via San Francesco
  for(const b of activeBuildings)if(b[0]===131987889){
   let t=null,bd=1e9;for(const [x,z] of b[2])for(const o of segments){const d=(o.x-x)**2+(o.z-z)**2;if(d<bd){bd=d;t=[x,z]}}
@@ -651,6 +621,7 @@ export async function buildEnvironment({scene,renderer,track,city,variant}){
   arreda(variant,{facciate:palazzo,pose,world,city,verde,free,L,group})
   if(variant===3){const k=buildPiazze({world,anim:animGroup,pose,std,stoneMat,brickMat,leadMat,roofMat,goldMat,darkMat,glassGlowMat});mercato(k,pose,free,verde)}}
  // --- MONUMENTI REALI DI PADOVA ---
+ await buildMonumenti(world,{near:(x,z)=>Math.sqrt(segSample.reduce((m,o)=>min(m,(o.x-x)**2+(o.z-z)**2),1e9)),brickMat,leadMat,roofMat,goldMat,stoneMat,statue:nearTrack(ic[0],ic[1],260)})
  buildAllLandmarks({world,city,ic,track,envMap,stoneMat,brickMat,leadMat,roofMat,goldMat,darkMat})
 
  // --- SKYLINE CITTADINO LONTANO + COLLI EUGANEI ALL'ORIZZONTE! ---
@@ -898,28 +869,6 @@ export async function buildEnvironment({scene,renderer,track,city,variant}){
   carouselHorses.push({h,phase:i*0.63})
  }
 
- // --- TRAM PADOVA SIR 1 (BLU DI GIOTTO & ARGENTO) ---
- const tramBlueMat=phys('tramBlue',{color:0x0a56d4,roughness:0.16,metalness:0.25,clearcoat:1.0,clearcoatRoughness:0.06})
- const tramSilverMat=phys('tramSilver',{color:0xe2e8f2,roughness:0.22,metalness:0.55,clearcoat:0.9,clearcoatRoughness:0.08})
- const tramGlassMat=phys('tramGlass',{color:0x102844,roughness:0.04,metalness:0.2,clearcoat:1.0,envMapIntensity:1.5})
- const tramPts=[new V(-78,0.06,56),new V(-72,0.06,20),new V(-64,0.06,-18),new V(-52,0.06,-58),new V(-36,0.06,-96),new V(-12,0.06,-126),new V(22,0.06,-132),new V(58,0.06,-124),new V(88,0.06,-106)].filter(v=>!onRoad(v.x,v.z,3.6))
- const tramCurve=tramPts.length>=4?new T.CatmullRomCurve3(tramPts):null
- const tramCars=[]
- if(tramCurve){
-  addMesh(world,new T.TubeGeometry(tramCurve,72,0.09,6),metalDarkMat)
-  const wireCurve=new T.CatmullRomCurve3(tramPts.map(pt=>new V(pt.x,6.45,pt.z)))
-  addMesh(world,new T.TubeGeometry(wireCurve,48,0.04,5),metalDarkMat)
-  for(let i=0;i<=8;i++){const pt=tramCurve.getPoint(i/8);cyl(world,metalDarkMat,pt.x-1.6,3.4,pt.z-0.8,0.08,6.8,0.06,8);box(world,metalDarkMat,pt.x-0.6,6.5,pt.z-0.3,2.3,0.09,0.09);const gl=new T.Mesh(ballGeo,glassGlowMat);gl.position.set(pt.x-1.6,6.95,pt.z-0.8);gl.scale.setScalar(0.18);world.add(gl)}
-  for(let ci=0;ci<3;ci++){
-   const car=group(animGroup)
-   box(car,tramBlueMat,0,1.65,0,2.28,2.55,6.4);box(car,tramSilverMat,0,2.92,0,2.15,0.42,6.25);box(car,tramSilverMat,0,0.68,0,2.34,0.45,6.5)
-   for(const s of [-1,1])box(car,tramGlassMat,s*1.15,1.88,0,0.08,1.15,5.6)
-   if(ci===0||ci===2){const dir=ci===0?1:-1;box(car,tramGlassMat,0,1.92,dir*3.22,1.9,1.12,0.08);for(const lx of [-0.65,0.65])oval(car,glassGlowMat,lx,0.95,dir*3.24,0.16,0.12,0.08)}
-   if(ci===1){box(car,metalDarkMat,0,3.45,0,1.2,0.55,1.6);box(car,metalDarkMat,0,4.1,0,1.45,0.08,0.08)}
-   tramCars.push(car)
-  }
- }
-
  // --- MONGOLFIERE, DIRIGIBILE SS80 & GABBIANI ---
  const skyCenter=variant===3?[-130,-980]:variant===2?[420,-620]:[ic[0],ic[1]]
  const balloons=[]
@@ -994,14 +943,6 @@ export async function buildEnvironment({scene,renderer,track,city,variant}){
    for(const f of fountainJets){f.j.scale.y=0.72+0.36*sin(clock*6.1+f.i*0.9);f.j.position.y=1.3+f.j.scale.y*1.25}
    carouselRotor.rotation.y=clock*0.48
    for(const ch of carouselHorses)ch.h.position.y=1.65+0.42*sin(clock*2.2+ch.phase)
-   if(tramCurve&&tramCars.length){
-    const baseT=0.5+0.38*sin(clock*0.095)
-    for(let i=0;i<tramCars.length;i++){
-     const u=max(0.02,min(0.98,baseT+(i-1)*0.036))
-     const pt=tramCurve.getPoint(u),tg=tramCurve.getTangent(u)
-     tramCars[i].position.copy(pt);tramCars[i].rotation.y=atan2(tg.x,tg.z)
-    }
-   }
    for(const b of balloons){b.bg.position.y=b.by+3.8*sin(clock*0.42+b.phase);b.bg.rotation.y=clock*0.08+b.phase}
    const ba=clock*0.065
    blimp.position.set(skyCenter[0]+sin(ba)*135,96+4*sin(clock*0.3),skyCenter[1]+cos(ba)*115)

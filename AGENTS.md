@@ -17,8 +17,8 @@ Un gioco di kart nel browser per il gruppo SS80 (dalla via di Padova dove si tro
 ## Chi possiede cosa
 | Area | File | Cosa fa |
 |---|---|---|
-| Ambiente | `environment.js`, `facciate.js` (generatore di facciate), `vie.js` (schede delle case vere), `palazzi.js` (solo insegne), `terrain.js`, `textures.js`, `landmarks.js`, `piazze.js` (monumenti e mercato della terza pista), `lightmap.js`, `padova.json`, `geo/` | Citta', palazzi, salite, luci, cielo. Vedi 'Mappe' sotto |
-| Guida | `drive.js`, `ai.js`, `tracks.js` | Fisica 120 Hz, avversari, scelta e rampe delle piste |
+| Ambiente | `environment.js`, `facciate.js` (generatore di facciate), `vie.js` (schede delle case vere), `palazzi.js` (solo insegne), `terrain.js`, `textures.js`, `landmarks.js`, `monumenti.js` (Santo, Santa Giustina, statue del Prato), `piccioni.js`, `piazze.js` (monumenti e mercato della terza pista), `lightmap.js`, `padova.json`, `geo/` | Citta', palazzi, salite, luci, cielo. Vedi 'Mappe' sotto |
+| Guida | `drive.js`, `ai.js`, `tracks.js`, `tram.js` | Fisica 120 Hz, avversari, scelta e rampe delle piste |
 | Regia | `game.js`, `props.js`, `stage.js` | Ciclo di gioco, camera, gara, pedane, palco del menu |
 | Online | `online/` (stanze su Cloudflare), `net.js`, `lobby.js`, `server.mjs` | Stanze fino a 8, pacchetti, schermata della stanza, file statici in locale |
 | Resa | `finish.js`, `look.js`, `sculpt.js`, `lighting.js` | Post-effetti, materiali, scultore, ombre della citta' e unione delle mesh ferme |
@@ -80,6 +80,8 @@ createAudio() -> { resume(), mute(bool), engine({v,boost,tier,drift,air}), play(
 - **Centro Storico** e' stato allungato fino a via Roma e al Canton del Gallo con `geo/via_roma.py` (gia' eseguito, si ferma da solo). Non rilanciare `geo/build.py`: riscriverebbe `padova.json` con il giro vecchio.
 - **Le Piazze**: percorso e case nuove da `geo/piazze.py` (gia' eseguito). Gli id in `city.casePiazze` si vedono solo li', cosi' le altre piste non cambiano.
 - **Coppa**: `game.js` corre in fila tutte le piste con la stessa `coppa` (se manca vale PADOVA), nell'ordine di `tracks.js`. Punti in `POINTS`; dalla seconda gara si parte in ordine di classifica; alla fine podio (`buildPodium` in `stage.js`). Una pista nuova entra da sola nella coppa. Prove: `qa.startCup()`, `qa.finish()` chiude la gara.
+- **Monumenti veri**: `public/monumenti.bin` contiene le forme di Santo, Santa Giustina, 78 statue e tram, cotte da `node tools/monumenti.mjs <openpadova> <cartella con esbuild ed earcut>`. I materiali li da' `monumenti.js`. Crediti nel README: vanno tenuti.
+- **Tram** (`tram.js`, voce `tram` in `tracks.js`): la posizione dipende SOLO da `raceTime`, cosi' online e' uguale per tutti; l'urto lo decide chi muove il kart; gli avversari lo evitano con `track.tram.avoid`. Non farlo arrivare alla curva di Prato: li' la rotaia taglia tutta la strada. **Piccioni** (`piccioni:[[s,d]]`): solo scena, mai effetti sulla gara.
 - **Giri**: `giri` in `tracks.js` (3 se manca). `aperto` = tratti con cordolo basso al posto delle barriere.
 
 ## Strumenti
