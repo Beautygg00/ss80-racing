@@ -12,6 +12,7 @@ import {createGags} from './gags.js'
 import {createTerrain} from './terrain.js'
 import {optimize,cityLight,balance,aimSun} from './lighting.js'
 import {buildStage,buildPodium} from './stage.js'
+import {createRitrovo} from './ritrovo.js'
 import {buildKart} from './kart.js'
 import {buildDriver,portrait} from './character.js'
 import {createItems,KINDS} from './items.js'
@@ -92,6 +93,7 @@ async function loadWorld(i){
 }
 // sposta i kart nella scena data e la rende quella disegnata
 function moveTo(to){
+ gather?.out();if(to!==lobby&&mobile)gather?.free()
  for(const v of views){to.add(v.g,v.blob);v.lean.children[0].position.y=0;if(v.ghosted){v.ghosted=false;v.g.traverse(o=>{if(o.isMesh&&o.userData.m){o.material=o.userData.m;o.castShadow=true}})}}
  scene=to
 }
@@ -103,7 +105,8 @@ function dropWorld(){
  cityShade?.dispose?.();cityShade=null
 }
 // luci del palco: stessa resa della citta', senza doverla costruire
-{const s=new T.DirectionalLight(0xffdfae,3.5);s.castShadow=true;softSun(s,14);s.target.position.set(0,-200,0);s.position.set(0,-200,0).addScaledVector(new T.Vector3(-.42,.72,.62).normalize(),300);lobby.add(s,s.target,new T.HemisphereLight(0x4a5aa8,0x804258,.72))}
+let gather=null;const lobbySun=new T.DirectionalLight(0xffdfae,3.5),lobbySky=new T.HemisphereLight(0x4a5aa8,0x804258,.72)
+{const s=lobbySun;s.castShadow=true;softSun(s,14);s.target.position.set(0,-200,0);s.position.set(0,-200,0).addScaledVector(new T.Vector3(-.42,.72,.62).normalize(),300);lobby.add(s,s.target,lobbySky)}
 function shadowAt(x,z,dir=sunDir){if(!sun)return;const q=48/1536;x=Math.round(x/q)*q;z=Math.round(z/q)*q;sun.target.position.set(x,0,z);sun.position.set(x,0,z).addScaledVector(dir,300)}
 
 
@@ -152,6 +155,7 @@ await tick(.6,'Foto di gruppo')
 for(const r of RACERS)portraits[r.id]=await portrait(r.id,renderer)
 lap('ritratti');await tick(.74,'Ultimi ritocchi')
 const stage=buildStage();stage.group.position.set(0,-200,0);lobby.add(stage.group)
+gather=createRitrovo({views,racers:RACERS,sun:lobbySun,sky:lobbySky,mobile});lobby.add(gather.group);lap('ritrovo') // schermata iniziale: la sera all'80
 let invited=/^#\d{5}$/.test(location.hash) // link di una stanza
 const menu=createMenu({racers:RACERS,tracks:TRACKS,track:max(0,asked),laps:LAPS,icon,portrait:id=>portraits[id],outline:i=>city.routes[TRACKS[i].route],invited,sound:n=>audio.play(n),
  onSelect:id=>{if(net)return;me=RACERS.findIndex(r=>r.id===id);selectedAt=clock;stage.tint(RACERS[me].color)},
@@ -343,7 +347,7 @@ function results(){
 async function podium(table){
  const top=table.slice(0,3).map(r=>RACERS.findIndex(q=>q.id===r.id))
  mode='load';loader.show({plain:true});await tick(.3,'Si sale sul podio');moveTo(lobby);steps??=buildPodium();lobby.add(steps.group);steps.group.position.set(0,-200,0)
- lobbyStale=false;await warm(.3,.98,'Si sale sul podio');show.top=top;show.p=0;stage.disc.visible=false;steps.group.visible=true;stage.tint(RACERS[top[0]].color);mode='podium'
+ lobbyStale=false;await warm(.3,.98,'Si sale sul podio');show.top=top;show.p=0;stage.disc.visible=false;steps.group.visible=true;stage.tint(RACERS[top[0]].color);mode='podium';stage.group.visible=true
  audio.play('finish');audio.music('finish');loader.hide()
  const mine=table.find(r=>r.me).place
  hud.results(table.map(r=>({...r,from:r.total,was:undefined})),{title:mine===1?'COPPA VINTA!':mine<=3?'SUL PODIO!':'COPPA FINITA',sub:'COPPA PADOVA · '+cupList.length+' GARE',side:true,go:'MENU',menu:'RIGIOCA',onRetry:toMenu,onMenu:()=>{stage.disc.visible=true;steps.group.visible=false;startCup()}})
@@ -457,6 +461,8 @@ const show={k:1,last:-1}
 const idle=(slot,trick)=>({turn:.55*sin(clock*.9+slot),v:0,drift:{dir:0,tier:0},boost:0,spin:0,launch:0,star:0,stun:0,shrink:0,air:0,trick,throwT:0,landed:0,yaw:0,slot,blind:0})
 function menuShot(dt){
  if(steps?.group.visible){steps.group.visible=false;stage.disc.visible=true;stage.tint(RACERS[me].color)}
+ if(menu.step!=='pilot'&&menu.step!=='map'&&!lobbyUI?.visible){stage.group.visible=false;show.last=-1;cam.fov=gather.update(clock,dt,camera,menu.step);return}
+ gather.out();stage.group.visible=true
  const v=views[me],vertical=innerWidth/innerHeight<.85
  if(show.last!==me){show.last=me;show.k=0}
  show.k+=dt

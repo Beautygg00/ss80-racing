@@ -250,6 +250,7 @@ export async function buildDriver(id,{live=false,lod=0,only=false}={}){
   if(abs(ul)>.003){pose.set(.90+sway,1.33,.10);tgt[0].lerp(pose,ul);q[0].slerp(qr.setFromEuler(eu.set(-1.45,.5,-.25+sway*2)),clamp(ul,0,1))}
   const th=s.thr.x
   if(abs(th)>.003){const w=min(1,abs(th)*1.4);if(th<0)pose.set(-.82,1.16,-.16);else pose.set(-.52,.80,.88);tgt[1].lerp(pose,w);q[1].slerp(qr.setFromEuler(eu.set(th<0?-2.1:-.5,.3,.2)),w)}
+  if(c.mani)for(const i of [0,1])if(c.mani[i])tgt[i].lerp(pose.set(...c.mani[i]),1-clamp(i?max(u,abs(th)*1.4):ul,0,1)) // fuori dal kart (ritrovo.js): polsi dove serve, non sul volante
   arm(0,tgt[0],q[0],1.25);arm(1,tgt[1],q[1],1.25)
   b[10].scale.setScalar(clamp(ul*2.5,.001,1));b[11].scale.setScalar(clamp(max(u,abs(th))*2.5,.001,1))
   if(pro&&blink){const a=clamp(s.lid.x,0,1);blink.visible=a>.03

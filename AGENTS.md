@@ -19,7 +19,7 @@ Un gioco di kart nel browser per il gruppo SS80 (dalla via di Padova dove si tro
 |---|---|---|
 | Ambiente | `environment.js`, `facciate.js` (generatore di facciate), `vie.js` (schede delle case vere), `palazzi.js` (solo insegne), `terrain.js`, `textures.js`, `landmarks.js`, `monumenti.js` (Santo, Santa Giustina, statue del Prato), `piccioni.js`, `piazze.js` (monumenti e mercato della terza pista), `lightmap.js`, `padova.json`, `geo/` | Citta', palazzi, salite, luci, cielo. Vedi 'Mappe' sotto |
 | Guida | `drive.js`, `ai.js`, `tracks.js`, `tram.js` | Fisica 120 Hz, avversari, scelta e rampe delle piste |
-| Regia | `game.js`, `props.js`, `stage.js` | Ciclo di gioco, camera, gara, pedane, palco del menu |
+| Regia | `game.js`, `props.js`, `stage.js`, `ritrovo.js` (schermata iniziale: la sera all'80) | Ciclo di gioco, camera, gara, pedane, palco del menu |
 | Online | `online/` (stanze su Cloudflare), `net.js`, `lobby.js`, `server.mjs` | Stanze fino a 8, pacchetti, schermata della stanza, file statici in locale |
 | Resa | `finish.js`, `look.js`, `sculpt.js`, `lighting.js` | Post-effetti, materiali, scultore, ombre della citta' e unione delle mesh ferme |
 | Teste | `driver-base.js` (pezzi comuni), `driver-pro.js` (metodo nuovo: Gere e Nick), `driver-<id>.js` | Una faccia per file |
@@ -55,6 +55,8 @@ buildKart(racer) -> { root, body, seat:Vector3, steering:Object3D, wheels:[{hub,
 // character.js
 await buildDriver(id,{live}) -> { root, head, armL, armR, update(c,dt,t), setLod(0|1) }  // origine = seduta. live = scolpisci ora, senza file .bin
 portrait(id,renderer) -> canvas 256x256
+// ritrovo.js: tutti e dieci davanti all'80, nel menu prima della scelta pilota. Posti in LARGO e ALTO (schermo largo / in piedi). Presta kart e piloti: out() li restituisce
+createRitrovo({views,racers,sun,sky,mobile}) -> { group, update(t,dt,camera,step)->fov, out(), free() }   // chi e' fuori dal kart: c.mani=[polso sx,polso dx] in character.js
 // fx.js
 createFX(scene) -> { kart(c,dt), burst(kind,pos,opts), update(dt,camera), reset() }  // kind: tier land bump hit trick confetti coin ...
 // items.js
