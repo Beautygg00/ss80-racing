@@ -14,7 +14,12 @@ export function racingLine(track,gap=3){
 // rango 0 = il rivale piu' forte della gara, 6 = il piu' lento. Il distacco e' vero: velocita', derapate, errori e umore sono diversi.
 const PACE=[1.0,.985,.965,.945,.93,.915,.895],SKILL=[.97,.92,.84,.74,.64,.52,.4]
 const MOOD=[['normale',1,0,.44],['spinge',1.035,0,.24],['distratto',.93,.9,.2],['sbaglia',.86,2.4,.12]] // nome, velocita', scarto dalla traiettoria, probabilita'
-export function makeBot(track,line,c,rank=3,rnd=Math.random){
+// DIFFICOLTA', solo contro il computer (online vale sempre l'ultima). pace: velocita' rispetto a DIFFICILE. wait/slow: quando e' davanti a te di tanti metri rallenta, fino a tanto. chase: quanto accelera se resta indietro. items: prontezza con oggetti e mosse
+export const LEVELS=[
+ {name:'FACILE',text:'PER VINCERE CON CALMA',pace:.86,wait:10,slow:.16,chase:.02,items:.4},
+ {name:'NORMALE',text:'SE LA GIOCANO, MA SI BATTONO',pace:.94,wait:24,slow:.1,chase:.05,items:.7},
+ {name:'DIFFICILE',text:'NON TI REGALANO NIENTE',pace:1,wait:38,slow:.07,chase:.1,items:1}]
+export function makeBot(track,line,c,rank=3,rnd=Math.random,level=LEVELS[2]){
  const r=clamp(Math.round(rank),0,6),skill=SKILL[r],pace=PACE[r]+(rnd()-.5)*.014
  const b={lane:rnd()*2-1,drift:false,hold:0,wobble:rnd()*9,line,mood:MOOD[0],left:3+rnd()*5,side:1,v:pace,rank:r,wait:rnd()*(.05+r*.07)}
  const change=()=>{let q=rnd();const k=r<2?.45:1;b.mood=MOOD.find((m,i)=>(q-=i>1?m[3]*k:m[3])<0)||MOOD[0];b.left=b.mood[0]==='sbaglia'?1.1+rnd():3+rnd()*7;b.side=rnd()<.5?-1:1}
@@ -44,9 +49,9 @@ export function makeBot(track,line,c,rank=3,rnd=Math.random){
   const over=abs(want)>2.15&&c.v>12
   // elastico leggero sul primo umano, mai scorretto
   // passo proprio che cambia nel tempo; l'elastico interviene solo quando la distanza dal giocatore diventa grande
-  let goal=pace*b.mood[1]*(c.blind>0?.8:1)
-  if(human){const gap=c.s-human.s;goal*=1-clamp(gap>0?max(0,gap-38)*.0016:min(0,gap+42)*.0016,-.07,.1)}
-  b.v+=(goal-b.v)*min(1,h*1.6);c.limit=clamp(b.v,.72,1.07)
+  let goal=pace*level.pace*b.mood[1]*(c.blind>0?.8:1)
+  if(human){const gap=c.s-human.s;goal*=1-clamp(gap>0?max(0,gap-level.wait)*.0016*level.slow/.07:min(0,gap+42)*.0016,-level.chase,level.slow)}
+  b.v+=(goal-b.v)*min(1,h*1.6);c.limit=clamp(b.v,.72*level.pace,1.07)
   c.stuck=c.v<2.5&&time>2&&!c.spin&&!c.launch&&!c.stun?c.stuck+h:0
   const wrong=abs(delta)>2
   return {steer,gas:!over&&time>b.wait&&!(c.blind>2.2),brake:over&&c.v>16,drift:b.drift||(c.fromRamp&&c.air>.15&&c.air<.3&&skill>.6),reset:c.stuck>1.8||(wrong&&c.stuck>.8)}

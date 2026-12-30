@@ -1,7 +1,7 @@
 // REGIA: mette insieme pista, kart, avversari, camera, gara e online. La logica dei singoli pezzi sta nei loro file.
 import * as T from 'three'
 import {circuit,makeKart,spawn,step,interact,rocketStart,giveBoost,angle,mix,clamp,TUNE} from './drive.js'
-import {racingLine,makeBot} from './ai.js'
+import {racingLine,makeBot,LEVELS} from './ai.js'
 import {TRACKS} from './tracks.js'
 import {RACERS} from './racers.js'
 import {initLook,canvasTexture} from './look.js'
@@ -133,7 +133,7 @@ lap('kart e piloti');const store={get(k){try{return localStorage[k]}catch{}},set
 // --- stato di gara ---------------------------------------------------------------
 let mode='menu',me=0,net=null,lastRace=0,startAt=0,clock=0,raceTime=0,acc=0,seed=80,gasSince=null,countdown=9,bots=[],finished=[],resultsAt=0,resultsShown=false,shake=0,intro=0,kick=0,lastRank=karts.length,wrongFor=0,selectedAt=0,quitAt=-9
 // Coppa: tutte le piste con la stessa `coppa` (in tracks.js, PADOVA se manca) una dopo l'altra. points e last sono per slot
-let cup=null
+let cup=null,level=clamp(parseInt(store.get('ss80livello')??1)||0,0,2) // difficolta' scelta nel menu (LEVELS in ai.js)
 const POINTS=[15,12,10,9,8,7,6,5,4,3,2],cupList=TRACKS.map((_,i)=>i).filter(i=>(TRACKS[i].coppa||'PADOVA')==='PADOVA')
 const cupOrder=(p=cup.points)=>karts.map(c=>c.slot).sort((a,b)=>p[b]-p[a]||cup.last[a]-cup.last[b]) // a pari punti vale l'ultima gara
 const rnd=()=>(seed=seed*16807%2147483647)/2147483647
@@ -160,6 +160,7 @@ gather=createRitrovo({views,racers:RACERS,sun:lobbySun,sky:lobbySky,mobile});lob
 let invited=/^#\d{5}$/.test(location.hash) // link di una stanza
 const menu=createMenu({racers:RACERS,tracks:TRACKS,track:max(0,asked),laps:LAPS,icon,portrait:id=>portraits[id],outline:i=>city.routes[TRACKS[i].route],invited,press:!invited&&(!navigator.webdriver||query.has('intro'))&&(()=>{audio.resume();audio.music('menu');audio.play('confirm')}),music:{get on(){return musicOn},toggle(){musicOn=!musicOn;store.set('ss80musica',musicOn?'1':'0');audio.setMusic(musicOn)}},sound:n=>audio.play(n),
  onSelect:id=>{if(net)return;me=RACERS.findIndex(r=>r.id===id);selectedAt=clock;stage.tint(RACERS[me].color)},
+ levels:LEVELS,level,onLevel:i=>{level=i;store.set('ss80livello',i)},
  onStart:async i=>{if(!net&&await enter(i))begin({seed:floor(Math.random()*1e9)})},onOnline:online,cup:cupList,onCup:()=>{if(!net)startCup()},onCancel:leaveRoom})
 // carica la pista scelta (se non e' gia' pronta) con la sua schermata; false se qualcosa va storto o si sta gia' caricando
 async function enter(i){
@@ -185,7 +186,7 @@ function begin(m){if(!net&&variant<0)return enter(max(0,asked)).then(ok=>ok&&beg
  let line0=[...slots,...humans]
  if(cup?.race){line0=cupOrder();slots.sort((a,b)=>line0.indexOf(a)-line0.indexOf(b))} // dalla seconda gara si parte in ordine di classifica
  line0.forEach((slot,i)=>{const c=karts[slot],[gs,gd]=grid(i);c.coins=0;c.finish=undefined;c.item=null;c.limit=1;spawn(track,c,gs,gd);c.lap=0;c.net=null;c.remote=!owns(c);c.events.length=0})
- bots=karts.map((c,i)=>makeBot(track,line,c,slots.length-1-slots.indexOf(i),rnd))
+ bots=karts.map((c,i)=>makeBot(track,line,c,slots.length-1-slots.indexOf(i),rnd,net?LEVELS[2]:LEVELS[level]))
  items.reset(s);fx.reset();gags.reset();karts[me].sp=.15;mode='race';startAt=net?clock-net.elapsed():clock+(intro?7.6:4.2)
  cam.a=karts[me].a;cam.init=false
  menu.show(false);hud.show(!intro);audio.music(null);requestAnimationFrame(()=>requestAnimationFrame(()=>loader.hide()))
@@ -312,7 +313,7 @@ function simulate(dt){
    if(!owns(c)){follow(c,H,track);continue}
    let u
    if(c.slot===me&&!c.finish&&!auto)u=inp
-   else{u=bots[c.slot](H,karts,c.finish||c.slot===me?null:pace,raceTime);if(u.reset)spawnKeep(c,c.s);if(!c.finish&&c.slot!==me)items.botThink(c,H)}
+   else{u=bots[c.slot](H,karts,c.finish||c.slot===me?null:pace,raceTime);if(u.reset)spawnKeep(c,c.s);if(!c.finish&&c.slot!==me)items.botThink(c,net?H:H*LEVELS[level].items)}
    c.tram>0?items.ride(c,H):step(track,c,H,u);track.tram?.hit(c,H,raceTime)
    if(c.throwPulse){c.throwT=.45;c.throwPulse=0}
    if(!c.finish&&c.s>=LAPS*L){c.finish=raceTime;net?.send({t:'fin',slot:c.slot,time:raceTime});if(c.slot===me)finishMe()}

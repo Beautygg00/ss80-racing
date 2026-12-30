@@ -1,4 +1,4 @@
-// MENU a passi, come nei giochi di kart: titolo -> coppa o corsa singola -> pilota -> mappa. Il kart 3D gira dietro. CSS qui dentro, base e font in hud.js.
+// MENU a passi, come nei giochi di kart: titolo -> coppa o corsa singola -> difficolta' -> pilota -> mappa. Il kart 3D gira dietro. CSS qui dentro, base e font in hud.js.
 // createMenu({racers,tracks,track,laps,icon,portrait,outline(i)->punti,sound,invited,cup:[indici],onSelect(id),onStart(i),onCup(),onOnline(i,numero|undefined),onCancel}) -> {show,go,status,wait,setPortrait,select,selected}
 // La mappa scelta qui e' solo una scelta: la carica game.js dopo GARA! / INVITA. La cartina di Padova e' public/cartina.webp (tools/cartina.mjs); i percorsi sopra arrivano dai dati delle piste. Foto: public/pista-<query>.jpg (tools/previews.mjs).
 import {CARTINA as MAP} from './cartina.js'
@@ -131,6 +131,7 @@ const HERE=new URL('.',import.meta.url).href // sul sito i file stanno in una ca
 const NAMES={speed:'VELOCITÀ',accel:'ACCELERAZIONE',handling:'MANOVRA',weight:'PESO'}
 const el=(t,c,h)=>{const e=document.createElement(t);if(c)e.className=c;if(h!=null)e.innerHTML=h;return e}
 const CUPSVG='<svg viewBox="0 0 48 48"><g stroke="#17103f" stroke-width="3" stroke-linejoin="round"><path d="M12 10H4c0 9 4 13 10 14M36 10h8c0 9-4 13-10 14" fill="none" stroke-width="8"/><path d="M12 10H4c0 9 4 13 10 14M36 10h8c0 9-4 13-10 14" fill="none" stroke="#ffc21a"/><path d="M20 30h8v7h-8z" fill="#ff9d00"/><path d="M11 5h26c0 15-4 26-13 26S11 20 11 5Z" fill="#ffd60a"/><path d="M13 37h22v6H13z" fill="#fff"/></g><path d="M16 9c.4 8 2 13 4.5 16" fill="none" stroke="#fffbd0" stroke-width="3" stroke-linecap="round"/></svg>'
+const STARS=n=>`<svg viewBox="0 0 48 48"><g stroke="#17103f" stroke-width="2.4" stroke-linejoin="round">${[[24,13],[12,34],[36,34]].map(([x,y],i)=>`<path transform="translate(${x} ${y})" d="M0-11 3.2-3.8 11-3.2 5 2 7 10 0 5.8-7 10-5 2-11-3.2-3.2-3.8Z" fill="${i<n?'#ffd60a':'#0004'}"/>`).join('')}</g></svg>`
 const KEYSVG='<svg viewBox="0 0 48 48"><g stroke="#17103f" stroke-width="3" stroke-linejoin="round" fill="#fff"><path d="M4 4h22v40H4z" fill="#ffc21a"/><path d="M46 20H34v-6L20 24l14 10v-6h12z"/></g></svg>'
 const FLAGSVG='<svg viewBox="0 0 48 48"><path d="M9 4v41" stroke="#17103f" stroke-width="8" stroke-linecap="round"/><path d="M9 4v41" stroke="#fff" stroke-width="3" stroke-linecap="round"/><path d="M11 7h32l-5 11 5 11H11z" fill="#fff" stroke="#17103f" stroke-width="3" stroke-linejoin="round"/><path d="M12 8h8v7h-8zM28 8h8v7h-8zM20 15h8v7h-8zM12 22h8v6h-8zM28 22h8v6h-8z" fill="#17103f"/></svg>'
 // sagoma della pista vista dall'alto, dai punti del tracciato
@@ -151,6 +152,7 @@ export function createMenu(opts={}){
  <div class="edge e0"></div><div class="edge e1"></div><div class="edge e2"></div><div class="slab"><i></i></div>
  <div class="home" data-s="title"><div class="lg">${LOGO}</div><div class="press k">PREMI PER INIZIARE</div><button class="btn go"><span>GIOCA DA SOLO<small>COPPA O CORSA SINGOLA</small></span></button><button class="btn duo"><span>CON GLI AMICI<small>ONLINE, FINO A 8</small></span></button><button class="btn how"><span>COME SI GUIDA</span></button></div>
  <div class="panel list" data-s="mode"><header>${LOGO}</header><div class="ttl k">COME VUOI CORRERE?</div><button class="card md k">${CUPSVG}<span class="t"><b>COPPA PADOVA</b>${cupN} GARE DI FILA, UNA CLASSIFICA</span></button><button class="card md k">${FLAGSVG}<span class="t"><b>CORSA SINGOLA</b>UNA GARA SULLA MAPPA CHE VUOI</span></button></div>
+ <div class="panel list" data-s="level"><header>${LOGO}</header><div class="ttl k">QUANTO TOSTI?</div>${(opts.levels||[]).map((l,i)=>`<button class="card md lv k">${STARS(i+1)}<span class="t"><b>${l.name}</b>${l.text}</span></button>`).join('')}</div>
  <div class="panel list" data-s="stanza"><header>${LOGO}</header><div class="ttl k">CORRI CON GLI AMICI</div><button class="card md k new">${FLAGSVG}<span class="t"><b>CREA STANZA</b>RICEVI UN NUMERO DA DIRE AGLI AMICI</span></button><button class="card md k join">${KEYSVG}<span class="t"><b>ENTRA</b>UN AMICO TI HA DATO IL NUMERO</span></button></div>
  <div class="panel list" data-s="comandi"><header>${LOGO}</header><div class="ttl k">COME SI GUIDA</div><dl class="com k">${(mobile?[['POLLICE SINISTRO','STERZI. IL KART ACCELERA DA SOLO'],['DRIFT','TIENILO IN CURVA: QUANDO LASCI HAI IL TURBO'],['USA','LANCI L\'OGGETTO PRESO DAI CUBI'],['MOSSA','IL TUO COLPO SPECIALE, QUANDO È CARICO'],['▼','FRENI E VAI INDIETRO']]:[['↑ ↓','ACCELERI E FRENI'],['← →','STERZI'],['SPAZIO','DRIFT: TIENILO IN CURVA, QUANDO LASCI HAI IL TURBO'],['E','LANCI L\'OGGETTO PRESO DAI CUBI'],['Q','LA TUA MOSSA SPECIALE, QUANDO È CARICA'],['R','TORNI IN PISTA SE SEI BLOCCATO']]).map(([k,t])=>`<dt>${k}</dt><dd>${t}</dd>`).join('')}</dl><p class="cred">Musica: “Midnight Cruiser” di Zane Little (CC0). “Funkorama” Kevin MacLeod (<a href="https://incompetech.com" target="_blank" rel="noopener">incompetech.com</a>), Licensed under Creative Commons: By Attribution 4.0, <a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener">creativecommons.org/licenses/by/4.0</a>, adattata.</p></div>
  <div class="panel list" data-s="numero"><header>${LOGO}</header><div class="ttl k">NUMERO DELLA STANZA</div><div class="cifre">${'<i></i>'.repeat(5)}</div><div class="tasti">${[1,2,3,4,5,6,7,8,9,0].map(n=>`<button class="btn" data-n="${n}"><span>${n}</span></button>`).join('')}<button class="btn del"><span>CANC</span></button></div></div>
@@ -160,7 +162,7 @@ export function createMenu(opts={}){
  <div class="panel list maps" data-s="map"><header>${LOGO}</header><div class="ttl k">SCEGLI LA MAPPA</div><div class="scr"></div></div>
  ${mobile?'':`<div class="keys k"><span><kbd>${KEY(0)}</kbd><kbd>${KEY(90)}</kbd><kbd>${KEY(-90)}</kbd><kbd>${KEY(180)}</kbd>SCEGLI</span><span><kbd>INVIO</kbd>AVANTI</span><span class="esc"><kbd>ESC</kbd>INDIETRO</span></div>`}
  <button class="mus" aria-label="Musica"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M9 18V5l11-2v13"/><g fill="currentColor"><circle cx="6.2" cy="18" r="2.6"/><circle cx="17.2" cy="16" r="2.6"/></g><path class="no" d="M3 3l18 18" stroke="#f0282d" stroke-width="3.4"/></svg></button>
- <footer data-s="mode stanza numero comandi pilot map"><button class="btn back"><span>INDIETRO</span></button><div class="sp"></div><div class="steps k"></div><div class="sp"></div><button class="btn go fwd"><span></span></button></footer><div class="stat" hidden></div>`
+ <footer data-s="mode level stanza numero comandi pilot map"><button class="btn back"><span>INDIETRO</span></button><div class="sp"></div><div class="steps k"></div><div class="sp"></div><button class="btn go fwd"><span></span></button></footer><div class="stat" hidden></div>`
  document.body.append(root)
  const q=s=>root.querySelector(s),grid=q('.grid'),name=q('.name'),stat=q('.stat'),icons={},fwd=q('.fwd'),back=q('.back'),home=[q('.home .go'),q('.duo'),q('.how')],shots=[...root.querySelectorAll('.cap img')],sections=[...root.children].filter(e=>e.dataset.s)
  for(const m of shots)m.onerror=()=>m.remove()
@@ -177,6 +179,8 @@ export function createMenu(opts={}){
   g.setAttribute('class','ln');g.innerHTML='habc'.split('').map(k=>`<path class="${k}" d="${line(0,0)}"/>`).join('');choose(g,i);q('.city svg').append(g)
   return {g,local:line(MAP.x0,MAP.z0),start:pts[0],box:[Math.min(...xs),Math.min(...zs),Math.max(...xs),Math.max(...zs)]}})
  const modes=[...root.querySelectorAll('[data-s=mode] .card.md')];modes.forEach((b,i)=>b.onclick=()=>{setCup(!i);next()})
+ const lvs=[...root.querySelectorAll('.lv')],setLevel=(i,quiet)=>{level=i;lvs.forEach((b,j)=>b.classList.toggle('sel',j===i));if(!quiet){sound('select');opts.onLevel?.(i);label()}}
+ lvs.forEach((b,i)=>b.onclick=()=>{setLevel(i);next()})
  home[2].onclick=()=>go('comandi',1)
  // primo gesto: i browser non fanno suonare niente prima. Sveglia la musica e fa entrare i pulsanti, senza premerne nessuno
  if(opts.press){root.classList.add('zitto')
@@ -184,7 +188,7 @@ export function createMenu(opts={}){
    root.classList.remove('zitto');opts.press();for(const b of home)b.animate([{transform:'translateX(-60%)',opacity:0},{}],{duration:320,easing:'cubic-bezier(.2,.9,.3,1)'})}
   for(const n of ['click','keydown'])addEventListener(n,wake,true)}
  const mus=q('.mus'),lit=()=>{mus.classList.toggle('off',!opts.music?.on);mus.setAttribute('aria-pressed',!!opts.music?.on);mus.title=(opts.music?.on?'Togli':'Rimetti')+' la musica (M)'};mus.hidden=!opts.music;mus.onclick=()=>{opts.music.toggle();lit();mus.blur()};lit()
- let cup=cupN>1,shown=-1,sel=-1,map=-1,step='title',foot=0,friend=false,join=false,digits='',guest=!!opts.invited,waiting=false
+ let level=opts.level??1,cup=cupN>1,shown=-1,sel=-1,map=-1,step='title',foot=0,friend=false,join=false,digits='',guest=!!opts.invited,waiting=false
  fwd.onclick=()=>next();back.onclick=()=>prev()
  home[0].onclick=()=>{friend=false;setCup(cupN>1);go(flow()[1],1)};home[1].onclick=()=>{friend=true;setCup(false);go('stanza',1)};home.forEach((b,i)=>b.onpointerenter=()=>{foot=i;mark()})
  const rooms=[q('.new'),q('.join')],side=b=>{join=b;rooms.forEach((e,i)=>e.classList.toggle('sel',join===!!i));label()}
@@ -195,11 +199,11 @@ export function createMenu(opts={}){
  for(const b of root.querySelectorAll('.tasti .btn'))b.onclick=()=>digit(b.dataset.n)
  const mark=()=>home.forEach((b,i)=>b.classList.toggle('on',i===foot))
  function fitName(){name.style.fontSize='';const w=name.offsetWidth,m=q('.pil').clientWidth*.95;if(w>m)name.style.fontSize=parseFloat(getComputedStyle(name).fontSize)*m/w+'px'}
- const flow=()=>guest?['title','pilot','map']:friend?(join?['title','stanza','numero']:['title','stanza','pilot','map']):['title','mode','pilot','map']
+ const flow=()=>guest?['title','pilot','map']:friend?(join?['title','stanza','numero']:['title','stanza','pilot','map']):['title','mode','level','pilot','map']
  function setCup(b){cup=b&&cupN>1;modes.forEach((m,i)=>m.classList.toggle('sel',cup===!i));root.classList.toggle('cup',cup);q('.maps .ttl').textContent=cup?'COPPA PADOVA: '+cupN+' GARE':'SCEGLI LA MAPPA'
   cards.forEach((c,i)=>{const n=cupIds.indexOf(i);c.hidden=cup&&n<0;c.querySelector('b').textContent=(cup?n+1+'. ':'')+tracks[i].name});if(cup)pickMap(cupIds[0],true);label()}
  function label(){fwd.firstChild.textContent=waiting?'IN ATTESA':step==='comandi'?'HO CAPITO':guest||step==='numero'?'ENTRA!':step!=='map'?'AVANTI':friend?'CREA!':cup?'VIA!':'GARA!';fwd.disabled=waiting||step==='numero'&&digits.length<5;back.firstChild.textContent=waiting?'ANNULLA':'INDIETRO'
-  const say={stanza:['STANZA',join?'ENTRA':'CREA'],numero:['NUMERO',''],mode:['MODALITÀ',cup?'COPPA':'SINGOLA'],pilot:['PILOTA',racers[sel]?.name],map:[cup?'GARE':'MAPPA','']},F=flow().slice(1),n=F.indexOf(step)
+  const say={stanza:['STANZA',join?'ENTRA':'CREA'],numero:['NUMERO',''],mode:['MODALITÀ',cup?'COPPA':'SINGOLA'],level:['LIVELLO',opts.levels?.[level]?.name],pilot:['PILOTA',racers[sel]?.name],map:[cup?'GARE':'MAPPA','']},F=flow().slice(1),n=F.indexOf(step)
   q('.steps').replaceChildren(...F.map((k,i)=>{const e=el('span',i===n?'now':i<n?'done':'');e.textContent=say[k][i<n?1:0];return e}))}
  // in coppa le mappe si guardano soltanto: i percorsi si accendono uno alla volta, in ordine di gara
  let tour=0
@@ -272,6 +276,7 @@ export function createMenu(opts={}){
    if(step==='title'&&dy){foot=(foot+dy+3)%3;sound('select');mark()}
    if(step==='pilot'){if(dx)pick((sel+dx+n)%n);else {const i=sel+dy*cols;pick(i<0?Math.min(n-1,i+2*cols):i>=n?(sel<cols?n-1:i%cols):i)}}
    if(step==='mode'){setCup(!cup);sound('select')}
+   if(step==='level')setLevel((level+(dy||dx)+lvs.length)%lvs.length)
    if(step==='stanza'){side(!join);sound('select')}
    if(step==='map'&&!cup)pickMap((map+(dy||dx)+m)%m)
   }
@@ -282,7 +287,7 @@ export function createMenu(opts={}){
   if(k==='Escape'||k==='Backspace'){e.preventDefault();e.stopImmediatePropagation();prev()}
  })
  addEventListener('resize',()=>{fitName();fades();if(step==='map')frame(false,true)});document.fonts?.load("40px 'SS80 Kart'").then(()=>{fitName();for(const k in icons)if(!icon)delete icons[k]}).catch(()=>{})
- pick(0,true);setCup(cup);pickMap(Math.min(track,tracks.length-1),true);go(guest?'pilot':'title');if(guest)status('Ti hanno invitato a correre! Scegli il pilota ed entra.')
+ pick(0,true);setLevel(level,true);setCup(cup);pickMap(Math.min(track,tracks.length-1),true);go(guest?'pilot':'title');if(guest)status('Ti hanno invitato a correre! Scegli il pilota ed entra.')
  return {root,go,wait,status,
   show(b,to){root.hidden=!b;if(!b)clearInterval(tour);if(b&&to){waiting=guest=false;go(to)}},
   setPortrait(id,c){const i=racers.findIndex(r=>r.id===id);if(i>=0)tiles[i].querySelector('canvas').replaceWith(canvasOf(c,256))},
