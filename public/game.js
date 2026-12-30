@@ -134,7 +134,7 @@ lap('kart e piloti');const store={get(k){try{return localStorage[k]}catch{}},set
 let mode='menu',me=0,net=null,lastRace=0,startAt=0,clock=0,raceTime=0,acc=0,seed=80,gasSince=null,countdown=9,bots=[],finished=[],resultsAt=0,resultsShown=false,shake=0,intro=0,kick=0,lastRank=karts.length,wrongFor=0,selectedAt=0,quitAt=-9
 // Coppa: tutte le piste con la stessa `coppa` (in tracks.js, PADOVA se manca) una dopo l'altra. points e last sono per slot
 let cup=null
-const POINTS=[15,12,10,9,8,7,6,5,4,3],cupList=TRACKS.map((_,i)=>i).filter(i=>(TRACKS[i].coppa||'PADOVA')==='PADOVA')
+const POINTS=[15,12,10,9,8,7,6,5,4,3,2],cupList=TRACKS.map((_,i)=>i).filter(i=>(TRACKS[i].coppa||'PADOVA')==='PADOVA')
 const cupOrder=(p=cup.points)=>karts.map(c=>c.slot).sort((a,b)=>p[b]-p[a]||cup.last[a]-cup.last[b]) // a pari punti vale l'ultima gara
 const rnd=()=>(seed=seed*16807%2147483647)/2147483647
 const owns=c=>!net||net.owns(c.slot)

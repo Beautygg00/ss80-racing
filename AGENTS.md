@@ -24,7 +24,7 @@ Un gioco di kart nel browser per il gruppo SS80 (dalla via di Padova dove si tro
 | Resa | `finish.js`, `look.js`, `sculpt.js`, `lighting.js` | Post-effetti, materiali, scultore, ombre della citta' e unione delle mesh ferme |
 | Teste | `driver-base.js` (pezzi comuni), `driver-pro.js` (metodo nuovo: Gere e Nick), `driver-<id>.js` | Una faccia per file |
 | Corpi e montaggio | `driver-body.js`, `character.js`, `tools/bake.mjs` | Corpo, braccia, animazioni, ritratti, modelli precalcolati |
-| Kart | `kart.js`, `kart-chassis.js`, `kart-kit.js`, `kart-wheel.js`, `kart-props.js`, `kart-gere.js`, `kart-nick.js`, `kart-ale.js`, `kart-gabri.js`, `kart-andre.js`, `kart-pietro.js`, `kart-matte.js`, `kart-tommi.js`, `falce.js` | Telai, ruote, carico personale |
+| Kart | `kart.js`, `kart-chassis.js`, `kart-kit.js`, `kart-wheel.js`, `kart-props.js`, `kart-gere.js`, `kart-nick.js`, `kart-ale.js`, `kart-gabri.js`, `kart-andre.js`, `kart-pietro.js`, `kart-matte.js`, `kart-tommi.js`, `kart-alle.js`, `falce.js` | Telai, ruote, carico personale |
 | Oggetti | `items-logic.js` (regole), `items.js` (scena), `item-models.js`, `fx.js`, `gags.js` | Oggetti, scherzi, fumetti, particelle |
 | Interfaccia | `index.html`, `hud.js`, `menu.js` | HUD e menu, stile incluso |
 | Controller | `gamepad.js` | Xbox, PlayStation, Switch: in gara `pad.drive()`, nei menu manda i tasti della tastiera; stanza e numero si scorrono da tasto a tasto. Un tasto nuovo in un pannello funziona da solo solo in quei due |
@@ -56,13 +56,13 @@ buildKart(racer) -> { root, body, seat:Vector3, steering:Object3D, wheels:[{hub,
 // character.js
 await buildDriver(id,{live}) -> { root, head, armL, armR, update(c,dt,t), setLod(0|1) }  // origine = seduta. live = scolpisci ora, senza file .bin
 portrait(id,renderer) -> canvas 256x256
-// ritrovo.js: tutti e dieci davanti all'80, nel menu prima della scelta pilota. Posti in LARGO e ALTO (schermo largo / in piedi). Presta kart e piloti: out() li restituisce
-createRitrovo({views,racers,sun,sky,mobile}) -> { group, update(t,dt,camera,step)->fov, out(), free() }   // chi e' fuori dal kart: c.mani=[polso sx,polso dx] in character.js
+// ritrovo.js: foto di gruppo davanti all'80: tutti nel proprio kart, a gradini. Posti in LARGO e ALTO (schermo largo / in piedi). Presta kart e piloti: out() li restituisce
+createRitrovo({views,racers,sun,sky,mobile}) -> { group, update(t,dt,camera,step)->fov, out(), free() }   // mani in posa: c.mani=[polso sx,polso dx] in character.js
 // fx.js
 createFX(scene) -> { kart(c,dt), burst(kind,pos,opts), update(dt,camera), reset() }  // kind: tier land bump hit trick confetti coin ...
 // items.js
 createItems({scene,track,karts,fx,audio,hooks}) -> { update(dt,t), use(c,back), special(c,back), ride(c,h), give(c,kind), apply(ev), reset(seed), botThink(c,h) }   itemIcon(kind,renderer) -> canvas (item-models.js)
-hooks = { owns(c)->bool, send(ev), onHit(victim,kind,by), rank(c)->1..10, raceTime()->secondi }
+hooks = { owns(c)->bool, send(ev), onHit(victim,kind,by), rank(c)->1..11, raceTime()->secondi }
 c.sp = 0..1 carica della mossa personale (racer.item) | c.tram = secondi di tram rimasti: in quel tempo guida items.ride(c,h), non step()
 c.item = null | {kind,count,rolling}   // rolling = secondi di roulette rimasti
 // hud.js
@@ -113,7 +113,7 @@ createAudio({musicOn}) -> { resume(), mute(bool), setMusic(bool), engine({v,boos
 - Prove: `node tools/online-test.mjs [indirizzo] [persone] [ritardo ms] [secondi]` (8 giocatori finti, `GIRI=1` per una gara intera) e `node tools/online-browser.mjs` (due browser veri).
 
 ## Come aggiungere
-- **Un pilota**: riga in `racers.js`, file `driver-<id>.js` (parti da uno esistente e da `driver-base.js`), corpo in `driver-body.js`, poi bake. I piloti sono 10 e corrono tutti: menu, fila laterale, tabelle e punti (`POINTS` in `game.js`) seguono `RACERS.length`; oltre 10 vanno ricontrollati. Matte e Pietro sono gemelli: il viso e' uno solo, `viso()` in `driver-pietro.js`.
+- **Un pilota**: riga in `racers.js`, file `driver-<id>.js` (parti da uno esistente e da `driver-base.js`), corpo in `driver-body.js`, poi bake. I piloti sono 11 e corrono tutti (11 kart in gara, 8 persone online): menu, fila laterale, tabelle e punti (`POINTS` in `game.js`) seguono `RACERS.length`; se se ne aggiungono vanno ricontrollati, compresa la foto di gruppo in `ritrovo.js`. Matte e Pietro sono gemelli: il viso e' uno solo, `viso()` in `driver-pietro.js`.
 - **Oggetti e mosse**: due mondi separati in `items-logic.js`. `POOL` = oggetti veneti uguali per tutti, escono dai cubi con le probabilita' di `ODDS`. `SPECIALS` = mosse personali (tasto Q), si caricano con `CHARGE`: circa 2 per gara. Non mescolarli.
 - **Un oggetto**: regole in `items-logic.js`, modello in `item-models.js`, effetto in `fx.js`, testo in `hud.js`.
 - **Una pista**: percorso in `padova.json` (`geo/build.py`), riga in `tracks.js` (il menu la mostra da solo), poi `tools/previews.mjs`.

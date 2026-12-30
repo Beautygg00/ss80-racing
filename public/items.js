@@ -92,6 +92,11 @@ export function createItems({scene,track,karts,fx,audio,hooks,renderer}){
    up(o,e,dt){const p=put(o,e);o.position.y+=.15+.12*sin(e.age*9);if(e.dir<0)o.rotation.y+=PI;o.rotation.x=-.35;o.rotation.z=.25*sin(e.age*7);o.scale.setScalar(1.35);const f=.35+.5*abs(sin(e.age*16));o.userData.ali.forEach((a,i)=>a.rotation.z=(i?-1:1)*f);shade(p,.6,1.6)
     if(random()<dt*26)fx?.spawn?.('star',p.x+random()*.6-.3,p.y+1,p.z+random()*.6-.3,{...wind(e,.3),vy:.8,life:.5,size:.3,size1:.04,color:ARCO[floor(random()*6)],spin:5})},
    free(o){giveBack('libro',o)}},
+  penny:{ // Penny corre a balzi, orecchie al vento
+   make(){return take('penny')},
+   up(o,e,dt){const p=put(o,e);if(e.dir<0)o.rotation.y+=PI;const h=abs(sin(e.age*13));o.position.y+=h*.35;o.rotation.x=.22*sin(e.age*26);o.scale.setScalar(1.9);shade(p,h*.35,1.5)
+    if(random()<dt*14)fx?.spawn?.('puff',p.x,p.y+.15,p.z,{vy:.5,life:.35,size:.3,size1:.8,color:'#e8dcc8',alpha:.5,drag:2,fade:1})},
+   free(o){giveBack('penny',o)}},
   cimelio:{ // medaglie che girano come monete lanciate
    make(){return take('medaglia')},
    up(o,e,dt){const p=put(o,e);o.visible=e.age>=0;if(!o.visible)return;o.rotation.y+=e.age*19;o.rotation.z=.25*sin(e.age*11);o.scale.setScalar(1.15);shade(p,.5,1.1)
@@ -192,6 +197,7 @@ export function createItems({scene,track,karts,fx,audio,hooks,renderer}){
    if(kind==='mozzarella'){const o=above(1.5,1.35);gag('mozzarella',c,.75,(g,q)=>{o(g,q);g.o.position.y-=ease((q-.3)*2)*.55;g.o.scale.multiplyScalar(q<.35?1:q<.55?.72:q<.72?.45:.2)});fx?.burst('sparkle',[c.x,(c.y||0)+1.4,c.z],{count:14,color:'#ffffff',kart:c})} // tre morsi e via
    if(kind==='gocce'){const o=above(1.55,1.2);gag('gocce',c,1,(g,q)=>{o(g,q);g.o.rotation.z=2.5*ease((q-.15)*4);g.o.position.y+=.35});for(let q=0;q<26;q++)fx?.spawn?.('ball',c.x,(c.y||0)+1.9,c.z,{vx:sin(c.a)*(c.v||0)+random()*8-4,vy:1+random()*5,vz:-cos(c.a)*(c.v||0)+random()*8-4,life:.9,size:.16+random()*.16,size1:.04,color:ARCO[q%6],g:9})}
    if(kind==='cimelio')fx?.burst('smoke',[c.x,(c.y||0)+1.1,c.z],{count:6,color:'#d8cbb0',kart:c}) // polvere di soffitta
+   if(kind==='penny')fx?.burst('sparkle',[c.x,(c.y||0)+1.2,c.z],{count:14,color:'#ff8fc0',kart:c})
    if(ev.sp){fx?.burst('trick',[c.x,(c.y||0)+.7,c.z],vel(c));fx?.burst('sparkle',[c.x,(c.y||0)+1,c.z],{count:14,color:c.racer.accent,kart:c})}
   },
   spawn({e}){const v=VIEW[e.kind];if(v){const o=v.make(e);root.add(o);visuals.set(e,o);v.up(o,e,0)}},
@@ -216,6 +222,7 @@ export function createItems({scene,track,karts,fx,audio,hooks,renderer}){
    if(kind==='mozzarella'){fx?.burst('smoke',p,{count:12,color:'#fffdf6',kart:c});for(let q=0;q<22;q++)fx?.spawn?.('ball',p[0],p[1]+.3,p[2],{vx:random()*8-4,vy:2+random()*5,vz:random()*8-4,life:.8,size:.12+random()*.2,size1:.05,color:'#ffffff',g:13});sound('mozza_hit',c)}
    if(kind==='gocce'){fx?.burst('trick',p,vel(c));for(let q=0;q<9;q++)fx?.spawn?.('note',p[0],p[1]+.4,p[2],{vx:random()*6-3,vy:3+random()*4,vz:random()*6-3,life:1.4,size:.4,g:3,drag:1.5,spin:5,mode:2,color:'#fff6e0'});sound('libro_hit',c)}
    if(kind==='cimelio'){fx?.burst('sparkle',p,{count:16,color:'#ffd66a',kart:c});sound('clang',c)}
+   if(kind==='penny'){fx?.burst('sparkle',p,{count:14,color:'#ff8fc0',kart:c});sound('use_penny',c)}
    if(kind==='flash')fx?.burst('sparkle',p,{count:8,color:'#ffffff',kart:c})
   },
   gone({e,why}){const o=visuals.get(e);if(o){VIEW[e.kind].free(o);root.remove(o);visuals.delete(e)}
@@ -284,10 +291,10 @@ export function createItems({scene,track,karts,fx,audio,hooks,renderer}){
   pickups(0)
  }
  // prepara tutto ora, cosi' il primo lancio non fa scattare il gioco
- for(const k of ['spritz','spritz','spritz','soldi','pile','token','falce','martello','crollo','mozzarella','mozzarella','libro','medaglia','medaglia','medaglia','gocce','cimelio','flash','sguardo','nebbia','pizza','monete'])giveBack(k,take(k))
+ for(const k of ['spritz','spritz','spritz','soldi','pile','token','falce','martello','crollo','mozzarella','mozzarella','libro','medaglia','medaglia','medaglia','gocce','cimelio','flash','sguardo','nebbia','pizza','monete','penny'])giveBack(k,take(k))
  pickups(0)
  // prepara ogni modello (in scena un istante) cosi' la prima volta che appare non costa uno scatto
- const POOLS=['soldi','pile','token','falce','martello','crollo','mozzarella','libro','medaglia','gocce','cimelio','flash','sguardo','nebbia','spritz','pizza','monete','bacala','boccia','rossa','prosecco','campana','nebbione','acqua','piccione','tram']
+ const POOLS=['soldi','pile','token','falce','martello','crollo','mozzarella','libro','medaglia','gocce','cimelio','flash','sguardo','nebbia','penny','spritz','pizza','monete','bacala','boccia','rossa','prosecco','campana','nebbione','acqua','piccione','tram']
  function warm(){const l=POOLS.flatMap(k=>{const n={spritz:3,token:3,soldi:3,pile:3,falce:2,martello:2,mozzarella:3,medaglia:3,bacala:4,boccia:6,rossa:2,prosecco:2}[k]||1;try{return Array.from({length:n},()=>[k,take(k)])}catch{return []}}),t=new T.Mesh(chartLine,glowRed());root.add(t);return ()=>{for(const [k,o] of l)giveBack(k,o);root.remove(t)}}
  return {warm,update,use,special:(c,back)=>logic.special(c,back),ride:logic.ride,give:(c,kind)=>logic.give(c,kind),apply:logic.apply,reset,icon,botThink:logic.botThink,info:INFO,logic}
 }

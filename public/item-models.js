@@ -1,6 +1,7 @@
 // MODELLI DEGLI OGGETTI: scolpiti in codice, materiali solo da mat(). Fronte +Z, base a y=0, alti circa 1.
 import {blade,head,GRIP} from './falce.js'
 import {elmo} from './kart-tommi.js'
+import {PENNY} from './kart-alle.js'
 import * as T from 'three'
 import {mergeGeometries} from '/merge.js'
 import {RoundedBoxGeometry} from '/round.js'
@@ -150,6 +151,8 @@ function libro(){
 }
 // ---- Tommi: elmetto liscio (stessa forma di quello sul kart, nessun simbolo) e medaglia col nastro ----
 function cimelio(){const g=new T.Group(),e=elmo();add(g,sculpt('elmoI',e.f,e.box,.016),mat('plastic',{color:0x7f868f,roughness:.38}),0,.12,0,0,0,0,1.72);return g}
+// ---- Alle: Penny, le stesse palle di quella sul kart ----
+function penny(){const g=new T.Group();for(const [col,p,r,a=[0,0,0]] of PENNY)add(g,ball(),mat('plastic',{color:new T.Color(col).getHex()}),...p,...a,r);return g}
 function medaglia(){
  const g=new T.Group(),gold=mat('gold',{color:0xf2b531})
  add(g,lathe('meD',[[0,-.045],[.27,-.045],[.30,-.03],[.30,.03],[.27,.045],[.235,.045],[.225,.028],[0,.028]],40,0),gold,0,.32,0,PI/2);add(g,lathe('meR',[[0,-.047],[.225,-.028],[.235,-.045]],40,0),gold,0,.32,0,PI/2)
@@ -353,12 +356,12 @@ function tram(){
 }
 
 const three=(f,d,sc)=>()=>{const g=new T.Group();for(const [x,z,s,a] of [[0,.3,1,0],[-d,-.2,sc,.5],[d,-.2,sc,-.4]]){const q=f();q.position.set(x,0,z);q.scale.setScalar(s);q.rotation.y=a;g.add(q)}return g}
-const MAKE={bacala,boccia:boccia(0),rossa:boccia(1),boccia3:three(boccia(0),.5,.95),prosecco,campana,nebbione,acqua,piccione,tram,spritz,soldi,token,falce:sickle,martello:hammer,falceIcona,crollo,flash,mozzarella,gocce,libro,cimelio,medaglia,sguardo,nebbia,pizza,monete,box,coin,pile,
+const MAKE={bacala,boccia:boccia(0),rossa:boccia(1),boccia3:three(boccia(0),.5,.95),prosecco,campana,nebbione,acqua,piccione,tram,spritz,soldi,token,falce:sickle,martello:hammer,falceIcona,crollo,flash,mozzarella,gocce,libro,cimelio,medaglia,penny,sguardo,nebbia,pizza,monete,box,coin,pile,
  spritz3:three(spritz,.5,.9)}
 export function itemModel(kind){const g=(MAKE[kind]||MAKE.spritz)();g.name='item-'+kind;return g}
 
 // ---- icona 192x192 per l'HUD ----
-const POSE={bacala:[.22,.1],boccia:[.3,-.55],rossa:[.3,-.55],boccia3:[.3,-.2],prosecco:[.12,-.2],campana:[.02,-.3],nebbione:[.05,-.2],acqua:[.2,-.75],piccione:[.08,-.55],tram:[.2,-.6],spritz:[.18,-.35],spritz3:[.2,0],soldi:[.35,-.3],token:[.2,-.3],falce:[.10,-.18],crollo:[.12,-.5],flash:[.12,-.38],mozzarella:[.22,-.25],gocce:[.12,-.2],cimelio:[.12,-.55],sguardo:[.03,-.14],nebbia:[.05,-.22],pizza:[.05,-.18],monete:[.06,-.2],box:[.35,.6],coin:[.05,-.35]}
+const POSE={bacala:[.22,.1],boccia:[.3,-.55],rossa:[.3,-.55],boccia3:[.3,-.2],prosecco:[.12,-.2],campana:[.02,-.3],nebbione:[.05,-.2],acqua:[.2,-.75],piccione:[.08,-.55],tram:[.2,-.6],spritz:[.18,-.35],spritz3:[.2,0],soldi:[.35,-.3],token:[.2,-.3],falce:[.10,-.18],crollo:[.12,-.5],flash:[.12,-.38],mozzarella:[.22,-.25],gocce:[.12,-.2],cimelio:[.12,-.55],penny:[.12,-.55],sguardo:[.03,-.14],nebbia:[.05,-.22],pizza:[.05,-.18],monete:[.06,-.2],box:[.35,.6],coin:[.05,-.35]}
 const icons=new Map();let rig
 export function itemIcon(kind,renderer){
  if(icons.has(kind))return icons.get(kind)

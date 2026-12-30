@@ -15,6 +15,7 @@ export const INFO={
  gocce:{name:'I HEAR COLORS!',line:'I HEAR COLORS!',hit:'UNA LEZIONE DI FISICA'},
  cimelio:{name:'JUST AN INTEREST!',line:'JUST AN INTEREST!',hit:'COLPITO DA UN CIMELIO'},
  sguardo:{name:'LO SGUARDO',line:'TUTTO BENE?',hit:'NO, NON VA TUTTO BENE'},
+ penny:{name:'GO PENNY!',line:'GO PENNY!',hit:'PENNY TI HA FATTO LE FESTE'},
  nebbia:{name:'PROFILO NASCOSTO',line:'...',hit:'TI HANNO VISUALIZZATO'},
  pizza:{name:"PIZZA DELL'UNA",line:'ANCORA CALDA!',hit:'TRAVOLTO DA UNA MARGHERITA'},
  monete:{name:'SPICCI',line:'DUE SPICCI'},
@@ -29,12 +30,12 @@ export const INFO={
  piccione:{name:'PICCIONE DI PIAZZA',line:'VAI, BEPI!',hit:'CENTRATO DAL PICCIONE'},
  tram:{name:'IL TRAM',line:'PERMESSO!',hit:'TIMBRATO DAL TRAM'}
 }
-export const SPECIALS=['token','soldi','falce','crollo','flash','mozzarella','gocce','cimelio','sguardo','nebbia'] // mosse personali: si caricano, non escono dai cubi
+export const SPECIALS=['token','soldi','falce','crollo','flash','mozzarella','gocce','cimelio','sguardo','nebbia','penny'] // mosse personali: si caricano, non escono dai cubi
 export const KINDS=Object.keys(INFO),POOL=KINDS.filter(k=>!SPECIALS.includes(k))
 export const DROPPABLE=new Set(['bacala','boccia','rossa'])   // si possono tenere dietro come scudo
 // carica della mossa: quota di gara che si riempie solo guidando, poi i premi
 export const CHARGE={race:1.45,rear:.35,mt:.02,trick:.03,hit:.08,hurt:.05,coin:.006}
-const SHOTS=new Set(['token','boccia','rossa','falce','mozzarella','gocce','cimelio']),RARE=['acqua','piccione','tram'],shot=e=>SHOTS.has(e.kind)||e.kind==='soldi'&&!e.pile
+const SHOTS=new Set(['token','boccia','rossa','falce','mozzarella','gocce','cimelio','penny']),RARE=['acqua','piccione','tram'],shot=e=>SHOTS.has(e.kind)||e.kind==='soldi'&&!e.pile
 // pesi per posizione: colonne = 1o, avanti, meta', dietro, ultimo
 const KNOTS=[0,.2,.45,.75,1]
 export const ODDS={
@@ -169,7 +170,7 @@ export function createLogic({track,karts,hooks,act,emit=()=>{},rand=Math.random,
   const order=karts.filter(k=>k!==c&&!k.finish).sort((a,b)=>rank(a)-rank(b))
   const front=order.filter(k=>rank(k)<me).reverse(),rear=order.filter(k=>rank(k)>me)
   if(kind==='token'&&sp){if(!front.length)ev.back=1;ev.targets=(front.length?front.slice(0,3):rear.slice(0,1)).map(k=>k.slot)}
-  else if(kind==='falce'||kind==='mozzarella'||kind==='gocce'||kind==='cimelio'){if(!front.length)ev.back=1;const l=(front.length?front:rear).slice(0,2);ev.targets=l.length?[l[0].slot,l.at(-1).slot]:[-1,-1]}
+  else if(kind==='falce'||kind==='mozzarella'||kind==='gocce'||kind==='cimelio'||kind==='penny'){if(!front.length)ev.back=1;const l=(front.length?front:rear).slice(0,2);ev.targets=l.length?[l[0].slot,l.at(-1).slot]:[-1,-1]}
   else if(kind==='token'||kind==='rossa')ev.target=(back?order.find(k=>rank(k)>me):order.filter(k=>rank(k)<me).pop())?.slot??-1
   if(kind==='crollo'){const l=(front.length?front:rear).slice(0,3);ev.targets=[0,1,2].map(i=>l[min(i,l.length-1)]?.slot??-1)}
   if(['flash','sguardo','nebbione'].includes(kind))ev.targets=(front.length?front:rear).map(k=>k.slot)
@@ -178,7 +179,7 @@ export function createLogic({track,karts,hooks,act,emit=()=>{},rand=Math.random,
    const full=order.filter(k=>k.item&&!(k.item.rolling>0)),from=full.length?full:order.filter(k=>!owns(k))
    ev.target=from.length?from[floor(rand()*from.length)].slot:-1
   }
-  if(['soldi','token','falce','mozzarella','gocce','cimelio','bacala','boccia','boccia3','rossa','prosecco'].includes(kind))c.throwPulse=1
+  if(['soldi','token','falce','mozzarella','gocce','cimelio','penny','bacala','boccia','boccia3','rossa','prosecco'].includes(kind))c.throwPulse=1
   send(ev);fire(ev);return true
  }
  const side=(s,d)=>{const w=track.pose(s).w-1.1;return clamp(d,-w,w)}
@@ -205,6 +206,9 @@ export function createLogic({track,karts,hooks,act,emit=()=>{},rand=Math.random,
   else if(k==='cimelio'){ // cappotto ed elmetto: per 7 s i colpi lo rallentano appena. Tre medaglie in fila, una dietro l'altra
    c.armor=7;const t=ev.targets||[-1,-1]
    for(const i of [0,1,2])add({s:ev.s+(ev.back?-2.2:2.2),h:.75,age:-.22*i,vs:max(32,ev.v+11),dir:ev.back?-1:1,target:t[i?1:0],life:6},'abc'[i])}
+  else if(k==='penny'){ // SUCA!: turbo (il verme si gonfia) e Penny corre addosso a chi sta davanti
+   if(mine)act.giveBoost(c,2,.8)
+   add({s:ev.s+(ev.back?-2.2:2.2),vs:max(27,ev.v+9),dir:ev.back?-1:1,target:(ev.targets||[-1])[0],life:8})}
   else if(k==='bacala')add(ev.fwd?{s:ev.s+1.5,vs:max(8,ev.v)+15,h:1,vh:8.2,fly:true,life:45}:{s:ev.s-2.2,life:45})
   else if(k==='boccia'||k==='boccia3')add({kind:'boccia',s:ev.s+(ev.back?-2.1:2.1),a:angle(ev.a+(ev.back?PI:0)),vs:max(34,ev.v+11),dir:ev.back?-1:1,life:7,hops:0})
   else if(k==='rossa')add({s:ev.s+(ev.back?-2.2:2.2),vs:max(31,ev.v+9),dir:ev.back?-1:1,target:ev.target,life:9})
@@ -326,7 +330,7 @@ export function createLogic({track,karts,hooks,act,emit=()=>{},rand=Math.random,
     if(hypot(rel(q.s,e.s),q.d-e.d)<e.r+1&&(q.kind!=='crollo'||q.age>.8))gone(q)}
   }else{
    if(SHOTS.has(k)&&owns(by(e.by)))for(const q of ents)if(q!==e&&q.h<.6&&q.at==null&&q.r==null&&(e.age>.25||q.by!==e.by)&&!['crollo','piccione'].includes(q.kind)&&!(q.by===e.by&&q.kind===k)&&hypot(rel(q.s,e.s),q.d-e.d)<1.15){gone(q);gone(e);return} // due oggetti che si scontrano
-   const solid=!e.fly,R=['token','falce','mozzarella','gocce','cimelio'].includes(k)?1.35:e.pile?1.45:1.2
+   const solid=!e.fly,R=['penny','token','falce','mozzarella','gocce','cimelio'].includes(k)?1.35:e.pile?1.45:1.2
    if(solid)for(const c of karts){
     if(!owns(c)||c.ghost>0||c.slot===e.by&&e.age<(e.grace??.9))continue
     const ds=rel(c.s,e.s),dd=c.d-e.d
@@ -418,7 +422,7 @@ export function createLogic({track,karts,hooks,act,emit=()=>{},rand=Math.random,
    case'bacala':if(behind>2.5&&behind<12)go=true;else if(ahead>17&&ahead<28&&aim<2&&bend<.2&&held>2)go=fwd=true;break
    case'prosecco':if(ahead>15&&ahead<27&&aim<2.5&&bend<.3)go=true;else if(behind>3&&behind<11)go=back=true;break
    case'rossa':go=me>1&&ahead<60||behind<14;back=me===1||ahead>60;limit=20;break
-   case'token':case'falce':case'mozzarella':case'gocce':case'cimelio':go=me>1||held>6;limit=30;break
+   case'token':case'falce':case'mozzarella':case'gocce':case'cimelio':case'penny':go=me>1||held>6;limit=30;break
    case'crollo':case'piccione':go=me>1&&held>.8;limit=30;break
    case'flash':case'sguardo':case'nebbione':go=me>2||me>1&&held>4;limit=30;break
    case'acqua':case'tram':go=me>3||held>4;break

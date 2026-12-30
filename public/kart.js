@@ -14,7 +14,8 @@ import {espresso} from './kart-andre.js'
 import {commissione} from './kart-pietro.js'
 import {fisica} from './kart-matte.js'
 import {antiquario} from './kart-tommi.js'
-const CHASSIS={...CH,rtx,cash},SLIM={rtx:1,cash:1},OWN={ale:garage,gabri:toro,andre:espresso,pietro:commissione,matte:fisica,tommi:antiquario} // OWN: telaio completo per id, senza oggetto a parte
+import {cuccia} from './kart-alle.js'
+const CHASSIS={...CH,rtx,cash},SLIM={rtx:1,cash:1},OWN={ale:garage,gabri:toro,andre:espresso,pietro:commissione,matte:fisica,tommi:antiquario,alle:cuccia} // OWN: telaio completo per id, senza oggetto a parte
 const {min,max,abs,sin,cos,sign,PI}=Math
 const FONT='"Arial Black","Avenir Next",Arial,sans-serif'
 const atlas=(c,arts,plate=c.name)=>canvasTexture(...ATLAS,(a,w)=>{

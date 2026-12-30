@@ -10,6 +10,7 @@ const SAY={
  crollo:{use:'TIME TO SELL!',hit:['I MIEI RISPARMI!','COMPRO IL DIP','-80%!!']},
  flash:{use:'SAY CHEESE!',hit:['NON VEDO NIENTE!','AVEVO GLI OCCHI CHIUSI','RIFALLA!']},
  mozzarella:{use:'THE LUNCH!',hit:['ERA DI BUFALA?','SONO PIENO DI LATTE!','STILL FRESH?!']},
+ penny:{use:'GO PENNY!',hit:['CHI HA LIBERATO IL CANE?','NO, LA LINGUA NO!','BRAVA... CUCCIA!']},
  gocce:{use:'I HEAR COLORS!',hit:['NON HO STUDIATO!','MA PESA UN QUINTALE!','ERA LA LEZIONE SULLA GRAVITÀ?']},
  cimelio:{use:'JUST AN INTEREST!',hit:['MA È UN PEZZO RARO!','QUANTO VALE?','ME LA TENGO!']},
  sguardo:{use:'TUTTO BENE?',hit:['NON GUARDARMI COSÌ','MI SENTO PICCOLO','NO.']},

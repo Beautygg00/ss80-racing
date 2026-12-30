@@ -55,6 +55,7 @@ export const ITEM={
  crollo:{name:'TIME TO SELL!',by:'ti ha fulminato coi grafici!',joke:'Eri long, vero?',desc:'Apre il portatile: tre grafici a fulmine su chi ha davanti.',c:['#c79bff','#6a35d9']},
  flash:{name:'SAY CHEESE!',by:'ti ha fatto una foto!',joke:'Occhi chiusi. La rifacciamo.',desc:'Flash in faccia a chi ha davanti. Il più vicino resta di sasso.',c:['#ffd09a','#e8620c']},
  mozzarella:{name:'THE LUNCH!',by:'ti ha preso a mozzarellate!',joke:'Still fresh!',desc:'Ne mangia una e riparte col turbo, ne tira due. Poi si ricarica prima.',c:['#c4ecff','#2f8fd8']},
+ penny:{name:'GO PENNY!',by:'ti ha sguinzagliato Penny!',joke:'Suca!',desc:'Turbo col verme di gomma, e Penny corre addosso a chi sta davanti.',c:['#ffb3d6','#0d7f7b']},
  gocce:{name:'I HEAR COLORS!',by:'ti ha dato una lezione di fisica!',joke:'Learn!',desc:'Due gocce e vede i colori: più veloce e intoccabile. E tira un libro di fisica.',c:['#ff9ad0','#8a2fc0']},
  cimelio:{name:'JUST AN INTEREST!',by:'ti ha centrato con un cimelio!',joke:'It is vintage!',desc:'Cappotto ed elmetto: i colpi lo rallentano appena. E lancia tre medaglie.',c:['#f0d48a','#2c7a50']},
  sguardo:{name:'LO SGUARDO',by:'ti ha guardato.',joke:'No, non va tutto bene.',desc:'Ti fissa finché non ti senti piccolo.',c:['#ff9aa6','#a3122b']},
@@ -79,6 +80,7 @@ export function drawIcon(kind,size=192){
   falce(){emblem(g,50,52,40,'#ffc832')},
   crollo(){fill(rr(12,14,76,72,12),lg(14,86,'#4b2aa8','#1f0f5c'));line('M20 34H80M20 52H80M20 70H80','#ffffff26',2);line('M20 30 36 40 47 31 60 58 72 74',INK,14);line('M20 30 36 40 47 31 60 58 72 74','#ff4b55',7.5);fill(path('M84 84 60 77 80 60Z'),'#ff4b55',3)},
   flash(){fill(path('M34 26 40 16H60L66 26Z'),'#5a6b88');fill(rr(11,26,78,54,11),lg(26,80,'#ffb35c','#f05e0a'));g.fillStyle='#17324d';g.fillRect(11,45,78,16);fill(circ(50,54,22),lg(32,76,'#f4f8ff','#8fa2bd'),4);fill(circ(50,54,14),lg(40,68,'#0c2350','#3f9bff'),2);shine(45,48,5,3);fill(circ(76,35,5),'#fff6b0',2.5);line('M80 8 76 20M94 16 84 25M96 34H87','#ffe94a',4)},
+  penny(){fill(path('M24 40Q4 40 10 70 22 74 32 56Z'),lg(40,74,'#c07f3c','#7a4a1e'));fill(path('M76 40Q96 40 90 70 78 74 68 56Z'),lg(40,74,'#c07f3c','#7a4a1e'));fill(path('M50 20Q80 20 78 54 76 84 50 84 24 84 22 54 20 20 50 20Z'),lg(20,84,'#f0b96e','#c98740'));fill(path('M50 52Q68 52 66 68 62 82 50 82 38 82 34 68 32 52 50 52Z'),lg(52,82,'#fff8ea','#f0dcc0'));for(const x of [38,62])fill(path(`M${x-5} 44a5 6 0 1 0 10 0a5 6 0 1 0 -10 0Z`),'#1c1417');fill(path('M42 58Q50 52 58 58 56 68 50 68 44 68 42 58Z'),'#1c1417');fill(path('M44 72Q50 92 58 72Z'),'#ff5f8a')},
   gocce(){fill(path('M30 44Q30 38 40 34H60Q70 38 70 44V84Q70 90 64 90H36Q30 90 30 84Z'),lg(34,90,'#e88a3a','#9a400c'));g.fillStyle='#fff4dc';g.fillRect(31,54,38,22);['#ff3f98','#ffd23f','#35d8a8','#3f8cf0'].forEach((c,i)=>line(`M34 ${59+i*4.6}H66`,c,3));fill(rr(37,24,26,11,3),'#fff4dc');fill(path('M42 24Q36 12 44 8 50 5 56 8 64 12 58 24Z'),'#ef3f98');fill(path('M82 40Q90 52 82 57 74 52 82 40Z'),'#2fe0c4',3)},
   cimelio(){fill(path('M18 58Q16 20 50 18 84 20 82 58Z'),lg(18,60,'#b9c0ca','#6a717b'));fill(path('M6 62Q18 52 50 52 82 52 94 62 90 74 50 72 10 74 6 62Z'),lg(52,74,'#a7aeb8','#565d67'));shine(36,32,10,6)},
   mozzarella(){fill(path('M41 25Q38 13 50 12 62 13 59 25 88 34 87 60 84 90 50 90 16 90 13 60 12 34 41 25Z'),lg(12,90,'#ffffff','#cfdcec'));line('M42 27Q50 31 58 27M35 33Q38 29 42 27M65 33Q62 29 58 27','#a9bccf',2.5);shine(32,46,9,5);fill(path('M54 34Q66 14 88 20 84 42 54 34Z'),lg(16,40,'#5fd06a','#1f8a3c'),3.5);line('M57 33 80 24','#c6f5bd',2)},
@@ -237,7 +239,7 @@ const CSS=`
 .ss .res:before{content:'';position:absolute;inset:0;background:repeating-linear-gradient(115deg,#ffffff0f 0 calc(5*var(--u)),#0000 0 calc(10*var(--u)))}
 .ss .res>*{position:relative}.ss .res h2{margin:0;font-size:calc(11.5*var(--u));font-weight:400}
 .ss .rl{width:calc(82*var(--u));display:grid;gap:calc(1.1*var(--u))}
-.ss .rr{display:grid;grid-template-columns:calc(8*var(--u)) calc(6.4*var(--u)) 1fr auto calc(13*var(--u));align-items:center;gap:calc(1.6*var(--u));height:calc(7.3*var(--u));padding-right:calc(2*var(--u));transform:skewX(-9deg);border-radius:calc(1.3*var(--u));
+.ss .rr{display:grid;grid-template-columns:calc(8*var(--u)) calc(6.4*var(--u)) 1fr auto calc(13*var(--u));align-items:center;gap:calc(1.6*var(--u));height:calc(min(7.3,70/var(--n))*var(--u));padding-right:calc(2*var(--u));transform:skewX(-9deg);border-radius:calc(1.3*var(--u));
  background:linear-gradient(90deg,var(--c) 0 calc(17.6*var(--u)),#17103fe0 calc(17.7*var(--u)));border:calc(.36*var(--u)) solid #fff;outline:calc(.36*var(--u)) solid var(--ink);font-size:calc(3.9*var(--u))}
 .ss .rr>*{transform:skewX(9deg)}.ss .rr .pl{font-size:calc(6*var(--u));justify-self:center}.ss .rr .face{width:calc(6*var(--u));height:calc(6*var(--u))}
 .ss .rr time{font-size:.82em;color:#a9e2ff}.ss .rr .pt{text-align:right;color:var(--sun)}.ss .rr .pt small{font-size:.55em;color:#fff}

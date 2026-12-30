@@ -4,7 +4,7 @@
 const {sin,cos,max,min,hypot,round,exp,atan2,PI,abs}=Math,clamp=(v,a,b)=>max(a,min(b,v)),angle=a=>atan2(sin(a),cos(a))
 export const SITO='https://beautygg00.github.io/ss80-racing' // dove si gioca: finisce negli inviti
 export const STANZE='https://ss80-racing.baratin-geremia.workers.dev' // il server delle stanze, sempre lo stesso da qualunque pagina
-export const VERSIONE='3'            // alzala quando cambiano pacchetti, piste o regole: chi ha la pagina vecchia viene avvisato
+export const VERSIONE='4'            // alzala quando cambiano pacchetti, piste o regole: chi ha la pagina vecchia viene avvisato
 export const SEND=1/15               // secondi fra due pacchetti: ogni messaggio in arrivo consuma la quota gratuita di Cloudflare
 
 // ---- pacchetto: 6 byte di testa + 36 per kart ----
@@ -45,7 +45,7 @@ export function follow(c,h,track){
  c.coins=o.coins;c.drift.dir=o.dir;c.drift.tier=o.tier
  const p=track.pose(c.s);c.i=p.i;c.road=p.a;c.width=p.w
 }
-const MOVING=new Set(['token','boccia','boccia3','rossa','falce','mozzarella','gocce','cimelio'])
+const MOVING=new Set(['token','boccia','boccia3','rossa','falce','mozzarella','gocce','cimelio','penny'])
 
 // ---- collegamento ----
 // ids = id dei piloti nell'ordine degli slot. picks = pilota voluto, poi gli altri (se e' preso si passa al successivo)

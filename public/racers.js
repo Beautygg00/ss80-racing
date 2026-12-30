@@ -9,6 +9,7 @@ export const RACERS=[
  {id:'matte',name:'MATTE',tag:'THE ENLIGHTENED',number:'42',color:'#f0419c',accent:'#2fe0c4',dark:'#5a1466',chassis:'classic',prop:'',item:'gocce',stats:{speed:4,accel:2,handling:3,weight:5},line:'I HEAR COLORS!'},
  {id:'tommi',name:'TOMMI',tag:'THE COLLECTOR',number:'19',color:'#2c8a57',accent:'#e0b04a',dark:'#123f2b',chassis:'classic',prop:'',item:'cimelio',stats:{speed:3,accel:3,handling:5,weight:3},line:'JUST AN INTEREST!'},
  {id:'tonino',name:'TONINO',tag:'TUTTO BENE?',number:'33',color:'#a3122b',accent:'#ffd94a',dark:'#520816',chassis:'classic',prop:'formaggio',item:'sguardo',stats:{speed:4,accel:2,handling:2,weight:5},line:'TUTTO BENE?'},
+ {id:'alle',name:'ALLE',tag:'THE SEXUOLOGIST',number:'11',color:'#12a5a0',accent:'#ff8fc0',dark:'#075456',chassis:'classic',prop:'',item:'penny',stats:{speed:4,accel:4,handling:3,weight:3},line:'GO PENNY!'},
  {id:'misterioso',name:'IL MISTERIOSO',tag:'PROFILO NASCOSTO',number:'??',color:'#2b2f45',accent:'#b6ff3b',dark:'#12141f',chassis:'classic',prop:'antenna',item:'nebbia',stats:{speed:5,accel:3,handling:3,weight:3},line:'...'}
 ]
 export const byId=Object.fromEntries(RACERS.map(r=>[r.id,r]))

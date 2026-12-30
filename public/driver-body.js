@@ -31,6 +31,7 @@ export const OUTFITS={
  pietro:{glove:WHITE,trim:'#2a4fb8'}, // corpo suo in driver-pietro.js
  matte:{glove:WHITE,trim:'#2fe0c4'}, // corpo suo in driver-matte.js
  tommi:{glove:WHITE,trim:'#e0b04a'}, // corpo suo in driver-tommi.js
+ alle:{glove:WHITE,trim:'#12a5a0'}, // corpo suo in driver-alle.js
  tonino:{top:'#2f7d3c',sleeve:'long',collar:'cardigan',shirt:'#f3efe2',knit:'rib',belly:.06,pants:'#8b8f97',glove:'#c98a4b',trim:'#7c4a22'},
  misterioso:{top:'#383c58',sleeve:'long',collar:'hoodie',accent:'#b6ff3b',pants:'#1b1d28',glove:'#171922',trim:'#b6ff3b',line:'#b6ff3b'}
 }
