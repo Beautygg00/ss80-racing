@@ -20,7 +20,9 @@ import {createFX} from './fx.js'
 import {createHUD,baseCSS} from './hud.js'
 import {createMenu,outline} from './menu.js'
 import {createAudio} from './audio.js'
-import {connect,pack,unpack} from './net.js'
+import * as phone from './mobile.js'
+import {connect,follow,SITO,STANZE} from './net.js'
+import {createLobby} from './lobby.js'
 
 const {sin,cos,abs,min,max,PI,exp,hypot,floor}=Math,H=1/120,SCALE=.68;let LAPS=3
 const query=new URLSearchParams(location.search),asked=TRACKS.findIndex(t=>query.has(t.query)) // ?centro, ?ss80: mappa gia' selezionata nel menu (inviti)
@@ -29,13 +31,14 @@ const loader=window.loader,tick=(p,text)=>{loader.set(p,text);return new Promise
 const mobile=matchMedia('(pointer:coarse)').matches
 
 baseCSS() // il carattere del gioco serve subito, gia' nella copertina
+if(mobile){phone.touch();if(navigator.audioSession)navigator.audioSession.type='playback'} // iPhone: suona anche col tasto del silenzioso
 const T0=performance.now();let tp=T0;const lap=n=>{const t=performance.now();performance.measure(n,{start:tp,end:t});tp=t}
 // --- scena -------------------------------------------------------------------
 // due scene: `lobby` (menu, sempre pronta) e quella della pista, costruita da loadWorld solo quando la scelta e' confermata
 const lobby=new T.Scene(),camera=new T.PerspectiveCamera(62,1,.25,900),renderer=new T.WebGLRenderer({antialias:false,powerPreference:'high-performance'})
 renderer.toneMapping=T.NoToneMapping;renderer.shadowMap.enabled=true;renderer.shadowMap.type=T.PCFShadowMap
 let scene=lobby
-document.body.prepend(renderer.domElement)
+document.body.prepend(renderer.domElement);if(mobile)phone.guard(renderer.domElement)
 let quality=mobile?1.35:1.6
 function resize(){renderer.setPixelRatio(min(devicePixelRatio,quality));renderer.setSize(innerWidth,innerHeight);camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix()}
 addEventListener('resize',resize);resize()
@@ -43,7 +46,7 @@ initLook(renderer)
 await tick(.16,'Apriamo il garage')
 const city=await fetch('padova.json').then(r=>r.json())
 // --- pista: tutto cio' che cambia da una mappa all'altra ---------------------------
-let TRACK=null,variant=-1,world=null,track=null,line=null,L=1,env=null,props=null,sun=null,sunDir=new T.Vector3(-.5,.8,.4),fx=null,items=null,gags=null,hud=null,cityShade=null,lobbyStale=false
+let TRACK=null,variant=-1,world=null,track=null,line=null,L=1,env=null,props=null,sun=null,sunDir=new T.Vector3(-.5,.8,.4),fx=null,items=null,gags=null,hud=null,cityShade=null,lobbyStale=false,nearOnly=null
 const cityLights=[],shaded=new WeakSet() // i materiali condivisi si modificano una volta sola; cambiando pista si aggiornano i valori
 const shade=(m,kind)=>{if(m&&!shaded.has(m)){shaded.add(m);cityShade?.patch(m,kind)}}
 function softSun(sun,r){ // ombra dinamica: segue solo kart e oggetti
@@ -59,7 +62,7 @@ async function loadWorld(i){
  await tick(.06,'Tiriamo su i palazzi')
  env=await buildEnvironment({scene,renderer,track:flat,city,variant:TRACK.env});const terrain=createTerrain(track,city)
  lap('ambiente');await tick(.38,'Stendiamo l\'asfalto');const cityRoots=[...scene.children]
- optimize(scene,cityRoots,t=>env.update(t,camera),{lift:terrain.at});if(env.materials)scene.add(terrain.mesh(env.materials.ground,9.5,env.materials.stone));lap('unione citta')
+ optimize(scene,cityRoots,t=>env.update(t,camera),{lift:terrain.at,fine:mobile?phone.FINE:0});if(env.materials)scene.add(terrain.mesh(env.materials.ground,9.5,env.materials.stone));lap('unione citta')
  await tick(.56,'Montiamo le rampe');props=buildProps(scene,track)
  // due ombre: quella della citta' e' calcolata una volta sola (lighting.js), quella dinamica segue solo kart e oggetti
  sun=env.sun;let light=null
@@ -74,14 +77,14 @@ async function loadWorld(i){
    cityLights.push(light.uniforms);cityShade=light
    scene.traverse(o=>{if(o.isMesh){shade(o.material);o.castShadow=false}})
   }
-  softSun(sun,light?(mobile?18:24):46);scene.add(sun.target);renderer.shadowMap.autoUpdate=true
+  softSun(sun,light?(mobile?13:24):46);scene.add(sun.target);renderer.shadowMap.autoUpdate=true
  }
  lap('luce')
  sunDir=sun?sun.position.clone().normalize():new T.Vector3(-.5,.8,.4)
  await tick(.66,'Spargiamo monete e oggetti');fx=createFX(scene);gags=createGags({scene,karts,camera});items=createItems({scene,track,karts,fx,audio,hooks})
  document.getElementById('ss-hud')?.remove();hud=createHUD({track,racers:RACERS,icon,portrait:id=>portraits[id],mobile,laps:LAPS});hud.show(false)
  moveTo(world);for(const v of views)v.g.traverse(o=>{for(const m of [o.material].flat())shade(m,'kart')})
- lap('oggetti');await tick(.7,'Scaldiamo le gomme');await warm(.7,.99,'Scaldiamo le gomme');lap('materiali pista');variant=i;lobbyStale=true
+ lap('oggetti');await tick(.7,'Scaldiamo le gomme');if(mobile)phone.slimTextures(scene);await warm(.7,.99,'Scaldiamo le gomme');if(mobile){nearOnly=phone.farDetail(scene,env.crowd);phone.freeCity(scene)}lap('materiali pista');variant=i;lobbyStale=true
 }
 // sposta i kart nella scena data e la rende quella disegnata
 function moveTo(to){
@@ -90,7 +93,7 @@ function moveTo(to){
 }
 // libera la memoria della pista precedente. Geometrie e materiali condivisi si ricaricano da soli al prossimo uso
 function dropWorld(){
- if(!world)return;moveTo(lobby);variant=-1;const old=world;world=null
+ if(!world)return;moveTo(lobby);variant=-1;nearOnly=null;const old=world;world=null
  old.traverse(o=>{o.geometry?.dispose();o.shadow?.map?.dispose();if(o.isInstancedMesh)o.dispose()
   for(const m of [o.material].flat())if(m){for(const v of [...Object.values(m),...Object.values(m.uniforms||{}).map(u=>u?.value)])if(v?.isTexture&&!v.isRenderTargetTexture)v.dispose();m.dispose()}})
  cityShade?.dispose?.();cityShade=null
@@ -108,7 +111,7 @@ const softShadow=()=>new T.ShaderMaterial({transparent:true,depthWrite:false,pol
  gl_FragColor=vec4(.03,.025,.07,min(1.,max(body*.8,w*1.25)*k));}`})
 const karts=RACERS.map((r,i)=>makeKart(i,r,true)),views=[]
 for(const c of karts){
- await tick(.18+.05*c.slot,'Entra in pista '+c.racer.name)
+ await tick(.18+.4/karts.length*c.slot,'Entra in pista '+c.racer.name)
  const g=new T.Group(),lean=new T.Group(),flip=new T.Group(),kart=buildKart(c.racer),driver=await buildDriver(c.racer.id)
  flip.rotation.y=PI;flip.add(kart.root);kart.body.add(driver.root);driver.root.position.copy(kart.seat)
  lean.add(flip);g.add(lean);g.scale.setScalar(SCALE);lobby.add(g)
@@ -120,16 +123,16 @@ for(const c of karts){
 lap('kart e piloti');const audio=createAudio()
 
 // --- stato di gara ---------------------------------------------------------------
-let mode='menu',me=0,peer=-1,host=true,net=null,startAt=0,clock=0,raceTime=0,acc=0,sendAt=0,seed=80,gasSince=null,countdown=9,bots=[],finished=[],resultsAt=0,resultsShown=false,shake=0,intro=0,kick=0,lastRank=8,wrongFor=0,selectedAt=0,quitAt=-9
+let mode='menu',me=0,net=null,lastRace=0,startAt=0,clock=0,raceTime=0,acc=0,seed=80,gasSince=null,countdown=9,bots=[],finished=[],resultsAt=0,resultsShown=false,shake=0,intro=0,kick=0,lastRank=karts.length,wrongFor=0,selectedAt=0,quitAt=-9
 // Coppa: tutte le piste con la stessa `coppa` (in tracks.js, PADOVA se manca) una dopo l'altra. points e last sono per slot
 let cup=null
-const POINTS=[15,12,10,9,8,7,6,5],cupList=TRACKS.map((_,i)=>i).filter(i=>(TRACKS[i].coppa||'PADOVA')==='PADOVA')
+const POINTS=[15,12,10,9,8,7,6,5,4,3],cupList=TRACKS.map((_,i)=>i).filter(i=>(TRACKS[i].coppa||'PADOVA')==='PADOVA')
 const cupOrder=(p=cup.points)=>karts.map(c=>c.slot).sort((a,b)=>p[b]-p[a]||cup.last[a]-cup.last[b]) // a pari punti vale l'ultima gara
 const rnd=()=>(seed=seed*16807%2147483647)/2147483647
-const owns=c=>!net||c.slot===me||(host&&c.slot!==peer)
+const owns=c=>!net||net.owns(c.slot)
 const order=()=>[...karts].sort((a,b)=>(a.finish??1e9)-(b.finish??1e9)||b.s-a.s)
 const rank=c=>order().indexOf(c)+1
-const hooks={owns,rank,send:ev=>net?.send({t:'ev',ev}),raceTime:()=>raceTime,
+const hooks={owns,rank,send:ev=>net?.event(ev),raceTime:()=>raceTime,
  onHit(victim,kind,by){
   const name=karts[by]?.racer.name
   gags.hit(victim,kind)
@@ -145,16 +148,15 @@ await tick(.6,'Foto di gruppo')
 for(const r of RACERS)portraits[r.id]=await portrait(r.id,renderer)
 lap('ritratti');await tick(.74,'Ultimi ritocchi')
 const stage=buildStage();stage.group.position.set(0,-200,0);lobby.add(stage.group)
-const statico=location.hostname.endsWith('.github.io') // GitHub Pages: niente server, quindi niente stanze a due
-let invited=!statico&&/^#[a-f0-9]{12}$/.test(location.hash)&&asked>=0
+let invited=/^#\d{5}$/.test(location.hash) // link di una stanza
 const menu=createMenu({racers:RACERS,tracks:TRACKS,track:max(0,asked),laps:LAPS,icon,portrait:id=>portraits[id],outline:i=>city.routes[TRACKS[i].route],invited,sound:n=>audio.play(n),
  onSelect:id=>{if(net)return;me=RACERS.findIndex(r=>r.id===id);selectedAt=clock;stage.tint(RACERS[me].color)},
- onStart:async i=>{if(!net&&await enter(i))begin({seed:floor(Math.random()*1e9)})},onOnline:statico?null:online,cup:cupList,onCup:()=>{if(!net)startCup()},onCancel:leaveRoom})
+ onStart:async i=>{if(!net&&await enter(i))begin({seed:floor(Math.random()*1e9)})},onOnline:online,cup:cupList,onCup:()=>{if(!net)startCup()},onCancel:leaveRoom})
 // carica la pista scelta (se non e' gia' pronta) con la sua schermata; false se qualcosa va storto o si sta gia' caricando
 async function enter(i){
  if(mode==='load')return false
  if(variant===i)return true
- const t=TRACKS[i];mode='load';loader.show({name:t.name,sub:(cup?'GARA '+(cup.race+1)+' DI '+cupList.length+' · ':'')+t.km+' · '+(t.giri||3)+' GIRI · 50cc',image:'pista-'+t.query+'.jpg',outline:outline(city.routes[t.route])})
+ const t=TRACKS[i];mode='load';loader.show({name:t.name,sub:(net?'STANZA '+net.code+' · ':cup?'GARA '+(cup.race+1)+' DI '+cupList.length+' · ':'')+t.km+' · '+(t.giri||3)+' GIRI',image:'pista-'+t.query+'.jpg',outline:outline(city.routes[t.route])})
  try{await loadWorld(i);await tick(1,'Si parte!');return true}
  catch(e){console.error(e);dropWorld();loader.hide();menu.status('Questa pista non si è caricata. Riprova.');return false}
  finally{moveTo(lobby);mode='menu'}
@@ -165,52 +167,82 @@ async function cupRace(){
  if(await enter(cupList[cup.race]))return begin({seed:floor(Math.random()*1e9)})
  cup=null;hud?.show(false);menu.show(true,'map');menu.status('Questa pista non si è caricata. Riprova.')
 }
-function begin(m){if(variant<0)return enter(max(0,asked)).then(ok=>ok&&begin(m));const s=m.seed;moveTo(world)
- audio.resume();seed=max(1,s%2147483646);resultsShown=false;finished=[];raceTime=0;acc=0;countdown=9;gasSince=null;intro=net?0:1;lastRank=8;wrongFor=0;shake=0
- const slots=karts.map(c=>c.slot).filter(i=>i!==me&&i!==peer);for(let i=slots.length-1;i>0;i--){const j=floor(rnd()*(i+1));[slots[i],slots[j]]=[slots[j],slots[i]]}
+function begin(m){if(!net&&variant<0)return enter(max(0,asked)).then(ok=>ok&&begin(m));const s=m.seed;moveTo(world)
+ audio.resume();seed=max(1,s%2147483646);resultsShown=false;finished=[];raceTime=0;acc=0;countdown=9;gasSince=null;intro=net?0:1;lastRank=karts.length;wrongFor=0;shake=0
+ const slots=karts.map(c=>c.slot).filter(i=>net?!net.person(i):i!==me);for(let i=slots.length-1;i>0;i--){const j=floor(rnd()*(i+1));[slots[i],slots[j]]=[slots[j],slots[i]]}
  // le persone partono in fondo, come nei giochi di kart: rimontare e' il bello
- const humans=net?(host?[me,peer]:[peer,me]):[me];let line0=[...slots,...humans]
+ const humans=net?net.humans():[me];for(let i=humans.length-1;i>0;i--){const j=floor(rnd()*(i+1));[humans[i],humans[j]]=[humans[j],humans[i]]}
+ let line0=[...slots,...humans]
  if(cup?.race){line0=cupOrder();slots.sort((a,b)=>line0.indexOf(a)-line0.indexOf(b))} // dalla seconda gara si parte in ordine di classifica
  line0.forEach((slot,i)=>{const c=karts[slot],[gs,gd]=grid(i);c.coins=0;c.finish=undefined;c.item=null;c.limit=1;spawn(track,c,gs,gd);c.lap=0;c.net=null;c.remote=!owns(c);c.events.length=0})
  bots=karts.map((c,i)=>makeBot(track,line,c,slots.length-1-slots.indexOf(i),rnd))
- items.reset(s);fx.reset();gags.reset();karts[me].sp=.15;mode='race';startAt=clock+(intro?7.6:4.2)
+ items.reset(s);fx.reset();gags.reset();karts[me].sp=.15;mode='race';startAt=net?clock-net.elapsed():clock+(intro?7.6:4.2)
  cam.a=karts[me].a;cam.init=false
  menu.show(false);hud.show(!intro);audio.music(null);requestAnimationFrame(()=>requestAnimationFrame(()=>loader.hide()))
 }
 // torna al menu senza ricaricare la pagina: la pista resta pronta, la stessa gara riparte subito
-async function toMenu(){
- cup=null; leaveRoom();hud.show(false);mode='load';audio.music('menu');items.reset(1);fx.reset();gags.reset();moveTo(lobby)
+async function toMenu(stay){
+ cup=null;const wasOnline=!!net;if(stay!==true)leaveRoom();hud.show(false);mode='load';audio.music('menu');items.reset(1);fx.reset();gags.reset();moveTo(lobby)
  loader.show({plain:true});await tick(.5,'Torniamo al garage');if(lobbyStale){lobbyStale=false;await warm()}
  for(const k in keys)keys[k]=false
- mode='menu';show.last=-1;menu.select(RACERS[me].id);menu.show(true,'map');loader.hide()
+ mode='menu';show.last=-1;menu.select(RACERS[me].id);loader.hide();if(net){net.send({t:'stanza'});showRoom();sync()}else menu.show(true,wasOnline?'stanza':'map')
 }
 // chiude la stanza: gli altri tornano al computer
-function leaveRoom(){invited=false;const n=net;net=null;peer=-1;host=true;for(const c of karts)c.remote=false;n?.close();if(location.hash||location.search)history.replaceState(null,'',location.pathname)}
+function leaveRoom(){invited=false;const n=net;net=null;lobbyUI?.hide();for(const c of karts)c.remote=false;n?.close();if(location.hash||location.search)history.replaceState(null,'',location.pathname)}
 
 // --- online ---------------------------------------------------------------------------
-let lan='';if(!statico)fetch('/lan').then(r=>r.ok?r.text():'').then(ip=>lan=ip).catch(()=>{})
-// prima si carica la pista, poi si entra nella stanza: cosi' il via arriva a tutti e due con la pista pronta
-async function online(i){
+// Stanza su Cloudflare (online/worker.js), uguale per ogni sito da cui si apre il gioco. L'elenco `room` che arriva dal server dice tutto: chi c'e', che pista, se si corre.
+const server=query.get('stanze')||STANZE
+let lobbyUI=null,busy=false
+const showRoom=()=>{lobbyUI.show((query.get('stanze')?location.origin:SITO)+'/#'+net.code,net.code);menu.show(false);if(net.room)lobbyUI.render(net.room)}
+// typed = numero scritto da chi entra; senza, e senza invito, se ne crea una nuova
+function online(i,typed,again=0){
  if(net)return
  audio.resume()
- let key=location.hash.slice(1)
- if(!/^[a-f0-9]{12}$/.test(key)){key=Array.from(crypto.getRandomValues(new Uint8Array(6)),v=>v.toString(16).padStart(2,'0')).join('');}
- history.replaceState(null,'','?'+TRACKS[i].query+'#'+key)
- const link=location.href.replace(/localhost|127\.0\.0\.1/,lan||location.hostname)
- if(!invited)navigator.clipboard?.writeText(link).catch(()=>{})
- if(!await enter(i)){menu.wait(false);return}
- loader.hide();menu.status(invited?'Sei nella stanza. Si parte appena c\'è anche il tuo amico.':'Manda questo link al tuo amico (già copiato). Si parte appena entra: '+link)
- const room=net=connect({room:i+key,pick:RACERS[me].id,
-  onStart(m){if(net!==room)return;host=m.host;me=RACERS.findIndex(r=>r.id===m.me);peer=RACERS.findIndex(r=>r.id===m.peer);begin(m)},
-  onMessage(m){
-   if(m.t==='s')for(const a of m.k){const o=unpack(a),c=karts[o.slot];if(c&&!owns(c))c.net=o}
-   if(m.t==='ev')items.apply(m.ev)
-   if(m.t==='fin'&&!karts[m.slot].finish)karts[m.slot].finish=m.time
-  },
-  onLeave(){if(net!==room)return;const was=peer;net=null;peer=-1;host=true;for(const c of karts)c.remote=false
-   if(mode==='race'&&was>=0)hud.message(RACERS[was].name+' è uscito: ora guida il computer','info')},
-  onError(){if(net!==room)return;net=null;menu.wait(false);menu.status('Stanza piena o chiusa. Riprova.')}})
+ const make=!typed&&!invited,code=typed||(invited?location.hash.slice(1):String(10000+crypto.getRandomValues(new Uint32Array(1))[0]%90000))
+ let key;try{key=sessionStorage.stanza||=crypto.randomUUID()}catch{key=crypto.randomUUID()}
+ history.replaceState(null,'','#'+code);menu.status(make?'Creo la stanza...':'Entro nella stanza '+code+'...');lastRace=0
+ lobbyUI??=createLobby({racers:RACERS,tracks:TRACKS,portrait:id=>portraits[id],sound:n=>audio.play(n),onStart:()=>net?.send({t:'via'}),onMap:map=>net?.send({t:'map',map}),onPick:p=>net?.send({t:'pick',p}),
+  onLeave(){leaveRoom();menu.show(true,'stanza')}})
+ const others=RACERS.map(r=>r.id).filter(id=>id!==RACERS[me].id).sort(()=>Math.random()-.5)
+ const room=net=connect({server,code,key,make,map:i,ids:RACERS.map(r=>r.id),picks:()=>[RACERS[me].id,...others],
+  onRoom(r){if(net!==room)return
+   const mine=RACERS.findIndex(q=>q.id===(mode==='race'&&r.on&&r.run[r.you]||r.seats[r.you]?.p));if(mine>=0&&mine!==me&&mode!=='race'){me=mine;stage.tint(RACERS[me].color)}
+   if(mode==='race'&&lastRace===r.race)handover(r)
+   if(mode==='race'&&lastRace!==r.race&&!r.run[r.you]){toMenu(true);return} // ripartiti su un'altra pista mentre ero qui
+   if(mode==='menu'&&!lobbyUI.visible){menu.wait(false);menu.status('');showRoom()}
+   lobbyUI.render(r);sync()},
+  onEvent(ev){if(net===room&&items&&mode==='race')items.apply(ev)},
+  onFin(slot,time){const c=karts[slot];if(net===room&&mode==='race'&&c&&!c.finish){c.finish=time;if(resultsShown)results()}},
+  onLost(){if(net===room){if(mode==='race')hud.message('RETE PERSA, RIPROVO...','bad');else lobbyUI.note('Rete persa, riprovo...')}},
+  onNo(why){if(net!==room)return
+   if(why==='occupata'&&again<6){net=null;return online(i,null,again+1)}
+   const say={nessuna:'Nessuna stanza ha il numero '+code+'. Controlla e riprova.',piena:'La stanza è piena: si corre al massimo in 8.',versione:'La stanza usa una versione diversa del gioco. Ricaricate tutti la pagina.',altrove:'Hai aperto la stanza in un\'altra scheda.'}[why]||'Non riesco a collegarmi alla stanza. Controlla la rete e riprova.'
+   if(mode==='race'){leaveRoom();hud.message('FUORI DALLA STANZA: ORA GUIDA IL COMPUTER','bad')}else{leaveRoom();if(mode==='menu')menu.show(true,make?'stanza':'numero');menu.wait(false);menu.status(say)}}})
+ net.code=code;net.onState=b=>{if(net===room&&mode==='race'&&track)net.receive(b,karts,track)}
 }
+// porta il gioco dove dice la stanza: pista giusta caricata, poi gara se e' partita
+async function sync(){
+ if(busy||!net?.room)return
+ busy=true
+ try{for(;;){
+  const r=net?.room;if(!r||mode==='load'||mode==='podium')return
+  const mine=r.on&&r.run[r.you]&&!r.seats[r.you]?.back
+  if(mine&&lastRace!==r.race&&variant===r.map){lastRace=r.race;me=RACERS.findIndex(q=>q.id===r.run[r.you]);lobbyUI.hide();begin({seed:r.seed});for(const [slot,time] of r.fins)karts[slot].finish=time;return}
+  if(mode==='race')return
+  if(variant!==r.map){lobbyUI.hide();const ok=await enter(r.map);loader.hide();if(!net)return;if(!ok){leaveRoom();menu.show(true,'stanza');menu.status('Questa pista non si è caricata. Riprova.');return}if(!(net.room.on&&net.room.run[net.room.you]&&!net.room.seats[net.room.you]?.back))showRoom();continue}
+  if(r.seats[r.you]&&r.seats[r.you].map!==variant)net.send({t:'pronto',map:variant})
+  return
+ }}finally{busy=false}
+}
+// qualcuno e' uscito o rientrato: i kart cambiano mano senza fermarsi
+let gone=''
+function handover(r){
+ for(const c of karts){const far=!owns(c);if(c.remote&&!far){c.net=null;c.real=null;c.px=c.pz=c.vy=c.lat=c.yawV=0}c.remote=far}
+ const out=r.run.filter((p,i)=>p&&i!==r.you&&!r.seats[i]?.on);for(const p of out)if(!gone.includes(p))hud.message((RACERS.find(q=>q.id===p)?.name||p)+' è uscito: ora guida il computer','info')
+ gone=out.join()
+}
+document.addEventListener('visibilitychange',()=>net?.hide(document.hidden))
 
 // --- comandi ---------------------------------------------------------------------------
 const keys={};let useHeld=0
@@ -223,7 +255,7 @@ addEventListener('keydown',e=>{
  if(intro&&clock<startAt-4.2&&(k==='Space'||k==='Enter')){startAt=clock+4.2;intro=0;cam.init=false;hud.show(true)}
  if(k==='KeyR')recover()
  if(k==='KeyM'){muted=!muted;audio.mute(muted)}
- if(k==='Escape'){if(!cup||clock-quitAt<3)toMenu();else if(!resultsShown){quitAt=clock;hud.message(mobile?'TOCCA ANCORA PER LASCIARE LA COPPA':'ESC DI NUOVO PER LASCIARE LA COPPA','info')}}
+ if(k==='Escape'){if((!cup&&!mobile)||clock-quitAt<3)toMenu();else if(!resultsShown){quitAt=clock;hud.message(mobile?'TOCCA ANCORA PER USCIRE':'ESC DI NUOVO PER LASCIARE LA COPPA','info')}}
 })
 addEventListener('keyup',e=>{keys[code(e)]=false});addEventListener('blur',()=>{for(const k in keys)keys[k]=false})
 document.addEventListener('pointerdown',e=>{const b=e.target.closest?.('[data-k]');if(b){keys[b.dataset.k]=true;b.setPointerCapture?.(e.pointerId)}})
@@ -234,12 +266,14 @@ function spawnKeep(c,s){const keep={coins:c.coins,item:c.item};spawn(track,c,s,0
 function controls(){
  const p=navigator.getGamepads?.()[0];let steer=Number(!!keys.ArrowRight)-Number(!!keys.ArrowLeft),gas=!!keys.ArrowUp||mobile,brake=!!keys.ArrowDown,drift=!!keys.Space,use=!!keys.KeyE,sp=!!keys.KeyQ,back=brake
  if(p){const x=p.axes[0]||0,b=i=>p.buttons[i]?.pressed;if(abs(x)>.14)steer=clamp(x*1.15,-1,1);if(b(14))steer=-1;if(b(15))steer=1;gas||=b(0)||b(7);brake||=b(1);drift||=b(5);use||=b(4)||b(6)||b(2);sp||=b(3)}
+ if(phone.pad.on)steer=phone.pad.steer
  return {steer,gas,brake,drift,use,sp,back}
 }
 
 // --- ciclo fisso ------------------------------------------------------------------------
 let used=false,usedSp=false,auto=false // auto: solo per le prove, guida il computer anche per te
 function simulate(dt){
+ if(net?.room){if(clock<startAt)startAt=clock-net.elapsed();else raceTime=max(raceTime,net.elapsed())} // orologio della stanza: il via e i tempi sono gli stessi per tutti
  for(const c of karts)if(c.real){Object.assign(c,c.real);c.real=null}
  const go=clock>=startAt,c0=karts[me],inp=controls()
  // partenza a razzo
@@ -252,17 +286,19 @@ function simulate(dt){
  if(countdown>0){
   countdown=0;hud.countdown(0);audio.play('go');audio.music('race');kick=1.6
   const r=rocketStart(c0,mobile?1.5:gasSince===null?0:clock-gasSince);if(r==='perfect')hud.message('PARTENZA A RAZZO!','boost');if(r==='stall')hud.message('MOTORE INGOLFATO!','bad')
-  for(const c of karts)if(c!==c0&&owns(c)&&c.slot!==peer){const q=rnd();if(q>.62)giveBoost(c,q>.87?1.2:.6,.8)}
+  for(const c of karts)if(c!==c0&&owns(c)&&!net?.person(c.slot)){const q=rnd();if(q>.62)giveBoost(c,q>.87?1.2:.6,.8)}
  }
  acc=min(acc+dt,.1)
+ // online il computer si regola sulla persona a meta' classifica, non su chi lo sta calcolando
+ const pace=net?net.humans().map(i=>karts[i]).sort((a,b)=>b.s-a.s)[net.humans().length>>1]||c0:c0
  while(acc>=H){
   acc-=H;raceTime+=H
   for(const c of karts){const p=c.prev??={};p.x=c.x;p.y=c.y;p.z=c.z;p.a=c.a;p.yaw=c.yaw}
   for(const c of karts){
-   if(!owns(c)){follow(c,H);continue}
+   if(!owns(c)){follow(c,H,track);continue}
    let u
    if(c.slot===me&&!c.finish&&!auto)u=inp
-   else{u=bots[c.slot](H,karts,c.finish||c.slot===me?null:c0,raceTime);if(u.reset)spawnKeep(c,c.s);if(!c.finish&&c.slot!==me)items.botThink(c,H)}
+   else{u=bots[c.slot](H,karts,c.finish||c.slot===me?null:pace,raceTime);if(u.reset)spawnKeep(c,c.s);if(!c.finish&&c.slot!==me)items.botThink(c,H)}
    c.tram>0?items.ride(c,H):step(track,c,H,u)
    if(c.throwPulse){c.throwT=.45;c.throwPulse=0}
    if(!c.finish&&c.s>=LAPS*L){c.finish=raceTime;net?.send({t:'fin',slot:c.slot,time:raceTime});if(c.slot===me)finishMe()}
@@ -277,21 +313,11 @@ function simulate(dt){
   if(c.slot===me&&lap>c.lap&&c.lap>0&&!c.finish){if(lap===LAPS){hud.message('ULTIMO GIRO!','lap');audio.play('finallap');audio.music('final')}else{hud.message('GIRO '+lap,'lap');audio.play('lap')}}
   c.lap=max(c.lap,lap)
  }
- if(net&&clock>sendAt){sendAt=clock+.045;net.send({t:'s',k:karts.filter(owns).map(pack)})}
+ net?.state(karts,track)
  // fra un passo di fisica e l'altro si disegna la posizione intermedia: senza, a 60 Hz il kart trema
  const k=clamp(acc/H,0,1)
  for(const c of karts){const p=c.prev;if(!p||abs(c.x-p.x)+abs(c.z-p.z)>2)continue
   c.real={x:c.x,y:c.y,z:c.z,a:c.a,yaw:c.yaw};c.x=mix(p.x,c.x,k);c.y=mix(p.y,c.y,k);c.z=mix(p.z,c.z,k);c.yaw=mix(p.yaw,c.yaw,k);c.a=p.a+angle(c.a-p.a)*k}
-}
-function follow(c,h){
- const o=c.net;if(!o)return
- o.x+=sin(o.a)*o.v*h;o.z-=cos(o.a)*o.v*h;o.s+=o.v*h*.97;o.a+=o.rate*h
- const k=1-exp(-h*14),far=hypot(o.x-c.x,o.z-c.z)>9
- for(const f of ['x','z','y','s','d','v','turn','yaw'])c[f]=far?o[f]:mix(c[f],o[f],k)
- c.a+=angle(o.a-c.a)*(far?1:k);c.rate=o.rate;c.vx=sin(c.a)*c.v;c.vz=-cos(c.a)*c.v;c.air=c.y>.05?1:0
- for(const f of ['boost','spin','launch','star','ghost','shrink','squash','stun','blind'])c[f]=max(0,o[f]-=h)
- c.coins=o.coins;c.drift.dir=o.dir;c.drift.tier=o.tier
- const p=track.pose(c.s);c.i=p.i;c.road=p.a;c.width=p.w
 }
 function finishMe(){
  const place=rank(karts[me]);hud.message('TRAGUARDO!','finish');audio.play('finish');audio.music('finish');resultsAt=clock+5;cam.orbit=0
@@ -301,7 +327,7 @@ function finishMe(){
 function results(){
  resultsShown=true
  const rank=order(),rows=rank.map((c,i)=>({id:c.racer.id,name:c.racer.name,place:i+1,time:c.finish??raceTime+(LAPS*L-c.s)/(TUNE.top*.93),points:POINTS[i],me:c.slot===me,color:c.racer.color}))
- if(!cup)return hud.results(rows,{onRetry:()=>net?location.reload():begin({seed:floor(Math.random()*1e9)}),onMenu:toMenu})
+ if(!cup)return hud.results(rows,{...(net?{go:'STANZA',menu:'ESCI'}:{}),onRetry:()=>net?toMenu(true):begin({seed:floor(Math.random()*1e9)}),onMenu:toMenu})
  const old=[...cup.points],before=cupOrder();rank.forEach((c,i)=>{cup.points[c.slot]+=POINTS[i];cup.last[c.slot]=i})
  const n=cupList.length,end=cup.race+1>=n,table=cupOrder().map((slot,i)=>{const q=karts[slot].racer;return {id:q.id,name:q.name,place:i+1,from:old[slot],total:cup.points[slot],was:cup.race?before.indexOf(slot):i,me:slot===me,color:q.color}})
  const next=()=>{cup.race++;audio.play('confirm');cupRace()}
@@ -315,7 +341,7 @@ async function podium(table){
  lobbyStale=false;await warm(.3,.98,'Si sale sul podio');show.top=top;show.p=0;stage.disc.visible=false;steps.group.visible=true;stage.tint(RACERS[top[0]].color);mode='podium'
  audio.play('finish');audio.music('finish');loader.hide()
  const mine=table.find(r=>r.me).place
- hud.results(table.map(r=>({...r,from:r.total,was:undefined})),{title:mine===1?'COPPA VINTA!':mine<=3?'SUL PODIO!':'COPPA FINITA',sub:'COPPA PADOVA · 50CC',side:true,go:'MENU',menu:'RIGIOCA',onRetry:toMenu,onMenu:()=>{stage.disc.visible=true;steps.group.visible=false;startCup()}})
+ hud.results(table.map(r=>({...r,from:r.total,was:undefined})),{title:mine===1?'COPPA VINTA!':mine<=3?'SUL PODIO!':'COPPA FINITA',sub:'COPPA PADOVA · '+cupList.length+' GARE',side:true,go:'MENU',menu:'RIGIOCA',onRetry:toMenu,onMenu:()=>{stage.disc.visible=true;steps.group.visible=false;startCup()}})
 }
 let steps=null
 function podiumShot(dt){
@@ -379,7 +405,7 @@ function pose(c,dt){
  lean.rotation.z=c.trick>0?sin((1-c.trick/.62)*PI)*.5:0;if(c.trick>0)g.rotation.y+=(1-c.trick/.62)*PI*2
  const s=c.shrink>0?.58:1,sq=c.squash>0?.35:1;v.squash+=(sq-v.squash)*min(1,dt*12);v.size=mix(v.size??1,s,min(1,dt*8))
  g.scale.set(SCALE*v.size*(2-v.squash)**.4,SCALE*v.size*v.squash,SCALE*v.size*(2-v.squash)**.4)
- const far=hypot(c.x-camera.position.x,c.z-camera.position.z),lod=c.slot!==me&&far>(v.lod?9:11)?1:0;if(lod!==v.lod){v.lod=lod;v.kart.setLod?.(lod);v.driver.setLod?.(lod)}
+ const far=hypot(c.x-camera.position.x,c.z-camera.position.z),lod=c.slot!==me&&far>(mobile?(v.lod?5.5:7):v.lod?9:11)?1:0;if(lod!==v.lod){v.lod=lod;v.kart.setLod?.(lod);v.driver.setLod?.(lod)}
  v.kart.update(c,dt,clock);v.driver.update(c,dt,clock);v.kart.steering.rotation.z=v.driver.wheel||0
  v.blob.position.set(c.x+sin(c.a)*.0,track.heightAt(c.s,c.d)+.028,c.z);v.blob.rotation.z=-(c.a+c.yaw);v.blob.material.uniforms.k.value=.74*exp(-max(0,c.y-track.heightAt(c.s,c.d))*.9)*(c.ghost>0?.2:1);v.blob.scale.setScalar(v.size)
  // trasparente se e' fantasma o se un avversario finisce fra la camera e il giocatore
@@ -449,7 +475,7 @@ function hudState(c){
  const st=order(),place=st.indexOf(c)+1
  if(place!==lastRank&&raceTime>1.5&&!c.finish)audio.play(place<lastRank?'pos_up':'pos_down',{gain:.6});lastRank=place
  wrongFor=abs(angle(c.a-c.road))>1.9&&c.v>3?wrongFor+1/60:0
- return {place,total:8,lap:clamp(floor(c.s/L)+1,1,LAPS),laps:LAPS,time:c.finish??raceTime,coins:c.coins,kmh:abs(c.v)*3.6,item:c.item,special:{kind:c.racer.item,k:c.sp||0,color:c.racer.accent},tier:c.drift.tier,boosting:c.boost>0||c.star>0,
+ return {place,total:karts.length,lap:clamp(floor(c.s/L)+1,1,LAPS),laps:LAPS,time:c.finish??raceTime,coins:c.coins,kmh:abs(c.v)*3.6,item:c.item,special:{kind:c.racer.item,k:c.sp||0,color:c.racer.accent},tier:c.drift.tier,boosting:c.boost>0||c.star>0,
   street:TRACK.streets.filter(([s])=>s<=((c.s%L)+L)%L).at(-1)?.[1]||'',wrong:wrongFor>.7,
   karts:karts.map(k=>({x:k.x,z:k.z,color:k.racer.color,me:k===c,id:k.racer.id})),standings:st.map((k,i)=>({id:k.racer.id,name:k.racer.name,place:i+1,me:k===c,color:k.racer.color,item:k.item?.kind})),finished:!!c.finish}
 }
@@ -467,21 +493,22 @@ function frame(now){
   const left=startAt-clock
   if(intro&&left>3.35)introShot(c,left);else{if(intro){intro=0;cam.init=false;hud.show(true)}c.finish?orbit(c,dt):chase(c,dt)}
   if(photo){const [ps,pd,ph,pl]=photo,a=track.pose(ps,pd),b=track.pose(ps+pl,0);camera.position.set(a.x,track.baseHeightAt(ps)+ph,a.z);camera.lookAt(b.x,track.baseHeightAt(ps+pl)+2,b.z);cam.fov=58}
-  shadowAt(c.x+sin(cam.a)*20,c.z-cos(cam.a)*20)
+  {const q=mobile?7:20;shadowAt(c.x+sin(cam.a)*q,c.z-cos(cam.a)*q)}
   hud.update(hudState(c))
   if(c.finish&&clock>resultsAt&&!resultsShown)results()
   audio.engine({v:c.v,boost:c.boost>0,tier:c.drift.tier,drift:c.drift.dir!==0,air:c.air>0,gas:c.gas})
  }
- if(mode==='race'){fx.update(dt,camera);gags.update(dt);props.update(clock);env.update(clock,camera)}
+ if(mode==='race'){fx.update(dt,camera);gags.update(dt);props.update(clock);env.update(clock,camera);nearOnly?.(camera)}
  if(abs(camera.fov-cam.fov)>.01){camera.fov=cam.fov;camera.updateProjectionMatrix()}
  draw({scene,focus:mode==='menu'?0:0,boost:mode==='race'&&!c.finish?clamp((camera.fov-68)/12,0,1):0,flash:c.blind>0?1:0})
  // qualita' adattiva: se il Mac fatica abbassa la risoluzione, mai sotto 1
- if(++frames>120){slow=mix(slow,dt,.05);if(slow>.024&&quality>1&&frames%90===0){quality=max(1,quality-.2);resize()}}
+ if(++frames>120){slow=mix(slow,dt,.05);const low=mobile?.85:1;if(slow>.024&&quality>low&&frames%90===0){quality=max(low,quality-.2);resize()}}
 }
 menu.show(true);stage.tint(RACERS[me].color)
 addEventListener('pointerdown',()=>{audio.resume();if(mode==='menu')audio.music('menu')},{once:true})
+if(mobile)addEventListener('pointerup',()=>audio.resume()) // iPhone sblocca l'audio solo quando il dito si alza, e di nuovo dopo una telefonata
 let photo=null
-window.qa={photo(v){photo=v},karts,get track(){return track},get items(){return items},get fx(){return fx},get hud(){return hud},get scene(){return scene},get env(){return env},enter,menu,toMenu,startCup,get cup(){return cup},finish(){resultsAt=0;karts[me].finish=raceTime},spawn:(s,d)=>spawn(track,karts[me],s,d),begin,camera,cam,renderer,views,skip(){startAt=clock;intro=0;hud.show(true)},set auto(v){auto=v},give:(k)=>items.give(karts[me],k),get me(){return me},get mode(){return mode},get time(){return raceTime},keys,set slow(v){window.__slow=v}}
+window.qa={get net(){return net},photo(v){photo=v},karts,get track(){return track},get items(){return items},get fx(){return fx},get hud(){return hud},get scene(){return scene},get env(){return env},enter,menu,toMenu,startCup,get cup(){return cup},finish(){resultsAt=0;karts[me].finish=raceTime},spawn:(s,d)=>spawn(track,karts[me],s,d),begin,camera,cam,renderer,views,skip(){startAt=clock;intro=0;hud.show(true)},set auto(v){auto=v},give:(k)=>items.give(karts[me],k),get me(){return me},get mode(){return mode},get time(){return raceTime},keys,set slow(v){window.__slow=v}}
 lap('interfaccia');moveTo(lobby);await warm(.78,.98,'Accendiamo i motori');lap('materiali')
 if(preload&&!invited)await enter(asked)
 else if(!invited&&location.search)history.replaceState(null,'',location.pathname)

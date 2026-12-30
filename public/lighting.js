@@ -6,7 +6,7 @@ import * as T from 'three'
 const {min,max,floor,ceil}=Math
 const DATA=new Set(['position','normal','uv'])
 // roots: oggetti aggiunti dall'ambiente. tick(t) muove le parti animate: chi si sposta resta com'e'.
-export function optimize(scene,roots,tick,{cell=80,lift=null}={}){
+export function optimize(scene,roots,tick,{cell=80,lift=null,fine=0}={}){
  const list=[];for(const r of roots)r.traverse(o=>{if(o.isMesh&&!o.isInstancedMesh&&!o.isSkinnedMesh)list.push(o)})
  const snap=o=>{o.updateWorldMatrix(true,false);return o.matrixWorld.elements.slice()},moving=new Set(),shape=new Map()
  tick(0);for(const o of list)shape.set(o,snap(o))
@@ -53,8 +53,9 @@ export function optimize(scene,roots,tick,{cell=80,lift=null}={}){
   const cells=bins.get(key).cells;let last=null,lastKey=''
   for(let t=0;t<count;t+=3){
    let a=ix?ix.getX(t):t,b=ix?ix.getX(t+1):t+1,c=ix?ix.getX(t+2):t+2;if(flip){const q=b;b=c;c=q}
-   const ck=floor((W[a*3]+W[b*3]+W[c*3])/3/cell)+','+floor((W[a*3+2]+W[b*3+2]+W[c*3+2])/3/cell)
-   if(ck!==lastKey){last=cells.get(ck);if(!last)cells.set(ck,last={p:[],n:[],u:[],i:[],map:null,src:null});lastKey=ck}
+   const size=fine&&Math.max(Math.hypot(W[a*3]-W[b*3],W[a*3+1]-W[b*3+1],W[a*3+2]-W[b*3+2]),Math.hypot(W[a*3]-W[c*3],W[a*3+1]-W[c*3+1],W[a*3+2]-W[c*3+2]),Math.hypot(W[c*3]-W[b*3],W[c*3+1]-W[b*3+1],W[c*3+2]-W[b*3+2])),tiny=fine?fine.findIndex(f=>size<f[0])+1:0 // solo telefono: pezzi piccoli in blocchi a parte, vedi farDetail in mobile.js
+   const ck=(tiny?'f'+tiny+',':'')+floor((W[a*3]+W[b*3]+W[c*3])/3/cell)+','+floor((W[a*3+2]+W[b*3+2]+W[c*3+2])/3/cell)
+   if(ck!==lastKey){last=cells.get(ck);if(!last)cells.set(ck,last={p:[],n:[],u:[],i:[],map:null,src:null,tiny});lastKey=ck}
    if(last.src!==o){last.src=o;last.map=new Map()}
    if(lift&&!water&&raise(last,W,Q,U,a,b,c))continue
    for(const k of [a,b,c]){let j=last.map.get(k);if(j===undefined){j=last.p.length/3;last.map.set(k,j);last.p.push(W[k*3],W[k*3+1],W[k*3+2]);last.n.push(Q[k*3],Q[k*3+1],Q[k*3+2]);last.u.push(U?U.getX(k):0,U?U.getY(k):0)}last.i.push(j)}
@@ -75,7 +76,7 @@ export function optimize(scene,roots,tick,{cell=80,lift=null}={}){
   const g=new T.BufferGeometry(),q=new Int8Array(c.n.length/3*4);for(let i=0;i<c.n.length/3;i++)for(let k=0;k<3;k++)q[i*4+k]=Math.round(c.n[i*3+k]*127)
   g.setAttribute('position',new T.Float32BufferAttribute(c.p,3));g.setAttribute('normal',new T.BufferAttribute(q,4,true));g.setAttribute('uv',new T.Float32BufferAttribute(c.u,2))
   g.setIndex(c.p.length/3>65535?new T.Uint32BufferAttribute(c.i,1):new T.Uint16BufferAttribute(c.i,1));g.computeBoundingSphere()
-  const o=new T.Mesh(g,m);o.castShadow=cast;o.receiveShadow=recv;o.matrixAutoUpdate=false;root.add(o);made++
+  const o=new T.Mesh(g,m);o.castShadow=cast;o.receiveShadow=recv;o.matrixAutoUpdate=false;if(c.tiny)o.userData.fine=fine[c.tiny-1][1];root.add(o);made++
  }
  for(const o of done){o.geometry.dispose();if(o.children.length){o.geometry=new T.BufferGeometry();o.visible=true;o.layers.disableAll()}else o.removeFromParent()}
  // rami rimasti vuoti

@@ -10,6 +10,8 @@ const SAY={
  crollo:{use:'TIME TO SELL!',hit:['I MIEI RISPARMI!','COMPRO IL DIP','-80%!!']},
  flash:{use:'SAY CHEESE!',hit:['NON VEDO NIENTE!','AVEVO GLI OCCHI CHIUSI','RIFALLA!']},
  mozzarella:{use:'THE LUNCH!',hit:['ERA DI BUFALA?','SONO PIENO DI LATTE!','STILL FRESH?!']},
+ gocce:{use:'I HEAR COLORS!',hit:['NON HO STUDIATO!','MA PESA UN QUINTALE!','ERA LA LEZIONE SULLA GRAVITÀ?']},
+ cimelio:{use:'JUST AN INTEREST!',hit:['MA È UN PEZZO RARO!','QUANTO VALE?','ME LA TENGO!']},
  sguardo:{use:'TUTTO BENE?',hit:['NON GUARDARMI COSÌ','MI SENTO PICCOLO','NO.']},
  nebbia:{use:'...',hit:['CHI È STATO?','ERA MIO!']},
  pizza:{use:'ANCORA CALDA!',hit:['TRAVOLTO DALLA PIZZA!','ERA CON L\'ANANAS?']},
@@ -25,7 +27,7 @@ const SAY={
  tram:{use:'PERMESSO!',hit:['AVEVO IL BIGLIETTO!','E NON ERA IN RITARDO!']},
  spritz:{use:'CON OLIVA!'},spritz3:{use:'L\'ULTIMO E VADO!'}
 }
-const HIGH=new Set(['campana','nebbione','acqua','mozzarella','flash']) // oggetti che compaiono sopra la testa: il fumetto sta piu' su
+const HIGH=new Set(['campana','nebbione','acqua','mozzarella','gocce','cimelio','flash']) // oggetti che compaiono sopra la testa: il fumetto sta piu' su
 const MINE={gere:['LO SCRIVO SU LINKEDIN!','NE PARLO IN UN POST'],nick:['TE LO COMPRO, IL KART!','QUANTO VUOI?']}
 export function createGags({scene,karts,camera}){
  const pool=[]

@@ -1,5 +1,6 @@
 // MODELLI DEGLI OGGETTI: scolpiti in codice, materiali solo da mat(). Fronte +Z, base a y=0, alti circa 1.
 import {blade,head,GRIP} from './falce.js'
+import {elmo} from './kart-tommi.js'
 import * as T from 'three'
 import {mergeGeometries} from '/merge.js'
 import {RoundedBoxGeometry} from '/round.js'
@@ -126,6 +127,35 @@ function flash(){
  add(D,lathe('dish',[[.05,-.1],[.17,-.06],[.27,.03],[.32,.14],[.34,.145],[.335,.12],[.29,.01],[.18,-.09],[.05,-.13]],56,5),mat('plastic',{color:0xc3cad8,side:T.DoubleSide,roughness:.2,metalness:.55}));add(D,once('dishR',()=>new T.TorusGeometry(.335,.024,14,56)),mat('paint',{color:0xff7418}),0,.14,0,PI/2);add(D,ball(),mat('glow',{color:0xfff3b8}),0,.02,0,0,0,0,[.105,.125,.105]);add(D,ball(),mat('glow',{color:0xffffff}),-.03,.12,.03,0,0,0,.035)
  add(g,capsule('neck',.045,.2),mat('metal',{color:0xc9ccd4}),.36,.55,0);add(g,capsule('btn',.05,.03),mat('paint',{color:0xe8231c}),-.38,.55,0)
  add(g,once('vf',()=>new RoundedBoxGeometry(.22,.1,.05,4,.02)),mat('glass',{color:0x16202e}),-.05,.555,.115)
+ return g
+}
+// ---- Matte: boccetta col contagocce (icona e scenetta) e libro di fisica che vola aperto ----
+function gocce(){
+ const g=new T.Group(),L=[[.0,.0],[.27,.0],[.31,.05],[.31,.42],[.24,.52],[.15,.58],[.14,.64]]
+ add(g,lathe('goV',L),mat('paint',{color:0xc05a14}));add(g,lathe('goE',[[.330,.13],[.342,.14],[.342,.38],[.330,.39]],48,0),mat('plastic',{color:0xfff4dc}))
+ const st=once('goS',()=>canvasTexture(256,128,a=>{a.fillStyle='#fff4dc';a.fillRect(0,0,256,128);['#ff3f98','#ff8a2a','#ffe04a','#35d8a8','#3f8cf0','#8a48e0'].forEach((c,i)=>{a.strokeStyle=c;a.lineWidth=11;a.beginPath();a.arc(128,150,118-i*11,0,7);a.stroke()})}))
+ add(g,once('goL',()=>new T.CylinderGeometry(.346,.346,.21,24,1,true,-.62,1.24)),mat('plastic',{map:st,color:0xffffff}),0,.26,0)
+ add(g,lathe('goT',[[.0,.62],[.18,.62],[.185,.64],[.185,.73],[.17,.75],[0,.75]],32,0),mat('plastic',{color:0xfff4dc}));add(g,lathe('goP',[[.10,.74],[.125,.78],[.115,.84],[.155,.93],[.135,1.05],[.06,1.10],[0,1.105]]),mat('plastic',{color:0xef3f98}))
+ const drop=()=>lathe('goG',[[0,-.10],[.065,-.075],[.08,-.01],[.045,.07],[0,.15]]);add(g,drop(),mat('plastic',{color:0x2fe0c4,roughness:.15}),.42,.62,.05,0,0,-.2,1.2);add(g,drop(),mat('plastic',{color:0xffd23f,roughness:.15}),-.44,.80,.02,0,0,.25,.95)
+ return g
+}
+function libro(){
+ const g=new T.Group(),m=new T.Group(),ali=[];m.position.y=.35;g.add(m);g.userData.ali=ali
+ const cop=once('liC',()=>canvasTexture(256,320,a=>{a.fillStyle='#2456c8';a.fillRect(0,0,256,320);a.strokeStyle='#ffd23f';a.lineWidth=9;a.strokeRect(14,14,228,292);a.fillStyle='#fff';a.textAlign='center';a.font='900 48px "Arial Black",Arial,sans-serif';a.fillText('FISICA',128,84,206);a.lineWidth=7;a.strokeStyle='#2fe0c4';for(let i=0;i<3;i++){a.beginPath();a.ellipse(128,200,84,30,i*PI/3,0,7);a.stroke()}a.fillStyle='#ff3f98';a.beginPath();a.arc(128,200,15,0,7);a.fill()}))
+ for(const s of [1,-1]){const a=new T.Group();m.add(a);ali.push(a)
+  add(a,once('liB',()=>new RoundedBoxGeometry(.40,.035,.56,3,.015)),mat('plastic',{color:0x2456c8}),s*.20,0,0);add(a,once('liP',()=>new RoundedBoxGeometry(.36,.085,.51,3,.03)),mat('cloth',{color:0xfff6e0}),s*.185,.055,0)
+  add(a,once('liF',()=>new T.PlaneGeometry(.37,.52)),mat('plastic',{map:cop,color:0xffffff}),s*.20,-.0185,0,PI/2,0,0)}
+ add(m,once('liD',()=>{const q=new T.CapsuleGeometry(.045,.48,5,12);q.rotateX(PI/2);return q}),mat('plastic',{color:0x1a3f9a}))
+ return g
+}
+// ---- Tommi: elmetto liscio (stessa forma di quello sul kart, nessun simbolo) e medaglia col nastro ----
+function cimelio(){const g=new T.Group(),e=elmo();add(g,sculpt('elmoI',e.f,e.box,.016),mat('plastic',{color:0x7f868f,roughness:.38}),0,.12,0,0,0,0,1.72);return g}
+function medaglia(){
+ const g=new T.Group(),gold=mat('gold',{color:0xf2b531})
+ add(g,lathe('meD',[[0,-.045],[.27,-.045],[.30,-.03],[.30,.03],[.27,.045],[.235,.045],[.225,.028],[0,.028]],40,0),gold,0,.32,0,PI/2);add(g,lathe('meR',[[0,-.047],[.225,-.028],[.235,-.045]],40,0),gold,0,.32,0,PI/2)
+ for(const s of [0,PI]){const q=new T.Group();q.rotation.y=s;g.add(q);add(q,once('me8',()=>{const x=digits().clone();x.scale(.26,.26,.26);return x}),gold,0,.32,.045)}
+ const rb=(c,x,w)=>add(g,once('meN'+w,()=>new RoundedBoxGeometry(w,.40,.03,2,.01)),mat('cloth',{color:c}),x,.76,0);rb(0x9c2036,0,.24);rb(0xfbf0d6,-.065,.05).scale.z=1.25;rb(0xfbf0d6,.065,.05).scale.z=1.25
+ add(g,once('meB',()=>new RoundedBoxGeometry(.32,.075,.06,3,.025)),gold,0,.96,0);add(g,once('meA',()=>new T.TorusGeometry(.055,.016,8,20)),gold,0,.60,0,0,PI/2)
  return g
 }
 // ---- mozzarella: palla lucida col nodino, una goccia di latte e una foglia di basilico ----
@@ -323,12 +353,12 @@ function tram(){
 }
 
 const three=(f,d,sc)=>()=>{const g=new T.Group();for(const [x,z,s,a] of [[0,.3,1,0],[-d,-.2,sc,.5],[d,-.2,sc,-.4]]){const q=f();q.position.set(x,0,z);q.scale.setScalar(s);q.rotation.y=a;g.add(q)}return g}
-const MAKE={bacala,boccia:boccia(0),rossa:boccia(1),boccia3:three(boccia(0),.5,.95),prosecco,campana,nebbione,acqua,piccione,tram,spritz,soldi,token,falce:sickle,martello:hammer,falceIcona,crollo,flash,mozzarella,sguardo,nebbia,pizza,monete,box,coin,pile,
+const MAKE={bacala,boccia:boccia(0),rossa:boccia(1),boccia3:three(boccia(0),.5,.95),prosecco,campana,nebbione,acqua,piccione,tram,spritz,soldi,token,falce:sickle,martello:hammer,falceIcona,crollo,flash,mozzarella,gocce,libro,cimelio,medaglia,sguardo,nebbia,pizza,monete,box,coin,pile,
  spritz3:three(spritz,.5,.9)}
 export function itemModel(kind){const g=(MAKE[kind]||MAKE.spritz)();g.name='item-'+kind;return g}
 
 // ---- icona 192x192 per l'HUD ----
-const POSE={bacala:[.22,.1],boccia:[.3,-.55],rossa:[.3,-.55],boccia3:[.3,-.2],prosecco:[.12,-.2],campana:[.02,-.3],nebbione:[.05,-.2],acqua:[.2,-.75],piccione:[.08,-.55],tram:[.2,-.6],spritz:[.18,-.35],spritz3:[.2,0],soldi:[.35,-.3],token:[.2,-.3],falce:[.10,-.18],crollo:[.12,-.5],flash:[.12,-.38],mozzarella:[.22,-.25],sguardo:[.03,-.14],nebbia:[.05,-.22],pizza:[.05,-.18],monete:[.06,-.2],box:[.35,.6],coin:[.05,-.35]}
+const POSE={bacala:[.22,.1],boccia:[.3,-.55],rossa:[.3,-.55],boccia3:[.3,-.2],prosecco:[.12,-.2],campana:[.02,-.3],nebbione:[.05,-.2],acqua:[.2,-.75],piccione:[.08,-.55],tram:[.2,-.6],spritz:[.18,-.35],spritz3:[.2,0],soldi:[.35,-.3],token:[.2,-.3],falce:[.10,-.18],crollo:[.12,-.5],flash:[.12,-.38],mozzarella:[.22,-.25],gocce:[.12,-.2],cimelio:[.12,-.55],sguardo:[.03,-.14],nebbia:[.05,-.22],pizza:[.05,-.18],monete:[.06,-.2],box:[.35,.6],coin:[.05,-.35]}
 const icons=new Map();let rig
 export function itemIcon(kind,renderer){
  if(icons.has(kind))return icons.get(kind)

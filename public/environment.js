@@ -979,6 +979,7 @@ export async function buildEnvironment({scene,renderer,track,city,variant}){
 
  updateWaves()
  return {
+  crowd:animGroup, // cio' che si muove: sul telefono si disegna solo da vicino
   get streets(){return track.streets},
   materials:{ground:piazzaMat,stone:stoneMat},
   sun,

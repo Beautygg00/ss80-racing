@@ -12,4 +12,4 @@ export GIT_AUTHOR_NAME=Gigi GIT_AUTHOR_EMAIL=149827499+Beautygg00@users.noreply.
 export GIT_COMMITTER_NAME=$GIT_AUTHOR_NAME GIT_COMMITTER_EMAIL=$GIT_AUTHOR_EMAIL
 c=$(git commit-tree "$tree" ${parent[@]+"${parent[@]}"} -m "${1:-$(git log -1 --format=%B)}")
 [[ ${DRY:-} ]] && { echo "$c"; exit; }
-git push "$URL" "$c:refs/heads/main"
+git -c http.postBuffer=104857600 -c http.version=HTTP/1.1 push "$URL" "$c:refs/heads/main"

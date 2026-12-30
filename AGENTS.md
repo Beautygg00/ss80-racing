@@ -20,11 +20,11 @@ Un gioco di kart nel browser per il gruppo SS80 (dalla via di Padova dove si tro
 | Ambiente | `environment.js`, `facciate.js` (generatore di facciate), `vie.js` (schede delle case vere), `palazzi.js` (solo insegne), `terrain.js`, `textures.js`, `landmarks.js`, `piazze.js` (monumenti e mercato della terza pista), `lightmap.js`, `padova.json`, `geo/` | Citta', palazzi, salite, luci, cielo. Vedi 'Mappe' sotto |
 | Guida | `drive.js`, `ai.js`, `tracks.js` | Fisica 120 Hz, avversari, scelta e rampe delle piste |
 | Regia | `game.js`, `props.js`, `stage.js` | Ciclo di gioco, camera, gara, pedane, palco del menu |
-| Online | `server.mjs`, `net.js` | File statici, stanze a due, pacchetti |
+| Online | `online/` (stanze su Cloudflare), `net.js`, `lobby.js`, `server.mjs` | Stanze fino a 8, pacchetti, schermata della stanza, file statici in locale |
 | Resa | `finish.js`, `look.js`, `sculpt.js`, `lighting.js` | Post-effetti, materiali, scultore, ombre della citta' e unione delle mesh ferme |
 | Teste | `driver-base.js` (pezzi comuni), `driver-pro.js` (metodo nuovo: Gere e Nick), `driver-<id>.js` | Una faccia per file |
 | Corpi e montaggio | `driver-body.js`, `character.js`, `tools/bake.mjs` | Corpo, braccia, animazioni, ritratti, modelli precalcolati |
-| Kart | `kart.js`, `kart-chassis.js`, `kart-kit.js`, `kart-wheel.js`, `kart-props.js`, `kart-gere.js`, `kart-nick.js`, `kart-ale.js`, `kart-gabri.js`, `kart-andre.js`, `kart-pietro.js`, `falce.js` | Telai, ruote, carico personale |
+| Kart | `kart.js`, `kart-chassis.js`, `kart-kit.js`, `kart-wheel.js`, `kart-props.js`, `kart-gere.js`, `kart-nick.js`, `kart-ale.js`, `kart-gabri.js`, `kart-andre.js`, `kart-pietro.js`, `kart-matte.js`, `kart-tommi.js`, `falce.js` | Telai, ruote, carico personale |
 | Oggetti | `items-logic.js` (regole), `items.js` (scena), `item-models.js`, `fx.js`, `gags.js` | Oggetti, scherzi, fumetti, particelle |
 | Interfaccia | `index.html`, `hud.js`, `menu.js` | HUD e menu, stile incluso |
 | Audio | `audio.js` | Tutto sintetizzato con WebAudio |
@@ -59,14 +59,14 @@ portrait(id,renderer) -> canvas 256x256
 createFX(scene) -> { kart(c,dt), burst(kind,pos,opts), update(dt,camera), reset() }  // kind: tier land bump hit trick confetti coin ...
 // items.js
 createItems({scene,track,karts,fx,audio,hooks}) -> { update(dt,t), use(c,back), special(c,back), ride(c,h), give(c,kind), apply(ev), reset(seed), botThink(c,h) }   itemIcon(kind,renderer) -> canvas (item-models.js)
-hooks = { owns(c)->bool, send(ev), onHit(victim,kind,by), rank(c)->1..8, raceTime()->secondi }
+hooks = { owns(c)->bool, send(ev), onHit(victim,kind,by), rank(c)->1..10, raceTime()->secondi }
 c.sp = 0..1 carica della mossa personale (racer.item) | c.tram = secondi di tram rimasti: in quel tempo guida items.ride(c,h), non step()
 c.item = null | {kind,count,rolling}   // rolling = secondi di roulette rimasti
 // hud.js
 createHUD({track,racers,icon,portrait,mobile,laps}) -> { update(state), message(text,'lap'|'boost'|'bad'|'info'|'finish'), countdown(3..0), blind(kind,seconds), hit(kind,byName), results(rows,{onRetry,onMenu,title,sub,go,menu,side}), show(bool) }
 state = { place,total,lap,laps,time,coins,kmh,item,karts:[{x,z,color,me}],tier,boosting,street,wrong,standings:[{name,place,me}] }
 // menu.js
-createMenu({racers,tracks,track,laps,icon,portrait(id)->canvas,outline(i)->punti,sound,invited,onSelect(id),cup:[indici],onStart(i),onCup(),onOnline(i),onCancel}) -> { show(bool,passo), go(passo), wait(bool), status(text), step }  // passi: title cc mode pilot map
+createMenu({racers,tracks,track,laps,icon,portrait(id)->canvas,outline(i)->punti,sound,invited,onSelect(id),cup:[indici],onStart(i),onCup(),onOnline(i),onCancel}) -> { show(bool,passo), go(passo), wait(bool), status(text), step }  // passi: title mode pilot map
 // index.html: loader.show({name,sub,image,outline}), loader.set(0..1,testo), loader.hide()  -> barra vera, un colpo per ogni passo finito
 // audio.js
 createAudio() -> { resume(), mute(bool), engine({v,boost,tier,drift,air}), play(name,{pan,gain}), music('menu'|'race'|'final'|'finish'|null) }
@@ -94,10 +94,20 @@ createAudio() -> { resume(), mute(bool), engine({v,boost,tier,drift,air}), play(
 
 ## Sito pubblico
 - https://beautygg00.github.io/ss80-racing/ , repo `Beautygg00/ss80-racing`. **Si pubblica solo con `tools/pubblica.sh`**, mai `git push` di `main` o dei tag: la storia locale contiene `unused/head*.jpg`, ricavate da foto vere. Lo script manda i file dell'ultimo commit senza `unused/`, `v1/`, `v2/`, `v3/`; poi `.github/workflows/pages.yml` monta il sito.
-- Li' non c'e' server: `statico` in `game.js` toglie CON UN AMICO. Percorsi sempre relativi; una libreria nuova va in `LIB` (`server.mjs`), nell'importmap di `index.html` e nel workflow.
+- Percorsi sempre relativi; una libreria nuova va in `LIB` (`server.mjs`), nell'importmap di `index.html` e in `tools/sito.sh`.
+
+## Online
+- **Si gioca su GitHub Pages** (vedi Sito pubblico). Cloudflare (`online/`, piano gratuito, stesso account di Yap Fighter) serve solo le stanze: `STANZE` in `net.js`. `bash tools/cloudflare.sh` pubblica **dall'ultimo commit**; con `prova` gira tutto in locale sulla 8787. L'indirizzo Cloudflare mostra anche il gioco, per i link gia' mandati: dopo ogni pubblicazione lancia tutti e due gli script.
+- Come Yap Fighter: uno crea la stanza e riceve un numero di 5 cifre, gli altri scelgono CON GLI AMICI, ENTRA e lo scrivono. L'invito con link (`#12345`) e' solo un aiuto in piu'.
+- Il server accetta solo le pagine del gioco (`HOME` in `worker.js`): se cambia indirizzo va aggiunto li'. Prova con un altro server: `?stanze=http://localhost:8787`.
+- Ogni telefono muove il suo kart; il posto sveglio piu' basso muove quelli del computer (`net.owns(slot)`). Chi tace 2.5 s passa al computer e riprende il volante quando torna. Colpi: decide chi muove la vittima.
+- Il server manda un solo elenco (`room`): pista, gara, via, chi c'e'. Il gioco lo segue in `sync()`. Via e tempi usano l'orologio della stanza.
+- **Se cambi pacchetti, piste, piloti o regole alza `VERSIONE` in `net.js`.** Un tiro nuovo che corre lungo la pista va in `MOVING`.
+- Quota gratuita: 100.000 richieste al giorno; 15 pacchetti al secondo a testa (`SEND`). Non alzarla senza motivo.
+- Prove: `node tools/online-test.mjs [indirizzo] [persone] [ritardo ms] [secondi]` (8 giocatori finti, `GIRI=1` per una gara intera) e `node tools/online-browser.mjs` (due browser veri).
 
 ## Come aggiungere
-- **Un pilota**: riga in `racers.js`, file `driver-<id>.js` (parti da uno esistente e da `driver-base.js`), corpo in `driver-body.js`, poi bake. La griglia e' da 8: per averne di piu' vanno rivisti griglia, menu e online.
+- **Un pilota**: riga in `racers.js`, file `driver-<id>.js` (parti da uno esistente e da `driver-base.js`), corpo in `driver-body.js`, poi bake. I piloti sono 10 e corrono tutti: menu, fila laterale, tabelle e punti (`POINTS` in `game.js`) seguono `RACERS.length`; oltre 10 vanno ricontrollati. Matte e Pietro sono gemelli: il viso e' uno solo, `viso()` in `driver-pietro.js`.
 - **Oggetti e mosse**: due mondi separati in `items-logic.js`. `POOL` = oggetti veneti uguali per tutti, escono dai cubi con le probabilita' di `ODDS`. `SPECIALS` = mosse personali (tasto Q), si caricano con `CHARGE`: circa 2 per gara. Non mescolarli.
 - **Un oggetto**: regole in `items-logic.js`, modello in `item-models.js`, effetto in `fx.js`, testo in `hud.js`.
 - **Una pista**: percorso in `padova.json` (`geo/build.py`), riga in `tracks.js` (il menu la mostra da solo), poi `tools/previews.mjs`.
@@ -119,4 +129,5 @@ Regole imparate a caro prezzo:
 - **Niente materiali nuovi in corsa**: compilarli ferma il gioco fino a mezzo secondo. `warm()` in `game.js` li prepara prima del menu: se aggiungi un modello che nasce in gara, aggiungilo anche li' (per gli oggetti: `POOLS` in `items.js`). `renderer.info.programs.length` non deve crescere durante la gara.
 - **La citta' ferma viene unita da sola** (`optimize`) e le sue ombre sono calcolate una volta (`cityLight`). Cio' che si muove deve muoversi gia' in `env.update(clock)`, altrimenti viene fuso con il resto. Confronto: `?grezzo` (non unita), `?piatto` (luci originali).
 - **Misura a Mac scarico**: un rendering video in un altro programma basta a dimezzare i fotogrammi.
+- **Telefono** (`mobile` = puntatore a dito): tutto cio' che vale solo li' sta in `mobile.js` (sterzo a zona, texture a meta', dettagli e tifosi spenti da lontano, memoria liberata). Il computer non deve passarci. Cio' che si tocca o si legge usa `--sl --sr --st --sb` (bordi dell'iPhone, definiti in `.ss`). Dopo `loadWorld` le geometrie di `citta-ferma` sul telefono sono vuote: non rileggerle. Prove: Playwright con `hasTouch,isMobile` e `Emulation.setSafeAreaInsetsOverride`.
 - **Avversari**: passo, errori e umore stanno in cima a `ai.js` (`PACE`, `SKILL`, `MOOD`).

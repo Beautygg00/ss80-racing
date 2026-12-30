@@ -1,5 +1,5 @@
 // PIETRO, "The Raw Dogger" (scheda 6.9): il gemello sistemato. Collegio d'Europa, tutto approvato dalla Commissione, mozzarella sempre in mano.
-// SOMIGLIANZA IPOTIZZATA: non ci sono foto. Dalla scheda: gemello di Matte, stessa faccia (se arriva Matte si parte da qui).
+// SOMIGLIANZA IPOTIZZATA: non ci sono foto. Dalla scheda: gemello di Matte, stessa faccia (driver-matte.js usa lo stesso viso()).
 // Capelli castano chiaro in ordine, onda pettinata all'indietro, occhi sereni, barba di due giorni, sorriso di chi ha appena mangiato.
 // Vestito: giacca blu da Bruxelles, camicia celeste, spilla d'oro, tovagliolo infilato nel colletto.
 import {proFace,locksPart,locksGeo,lock,swoosh,shell,taper,cloud,hairTint,drawEye,proArm,torsoF,gloves,legs,shade,patch,sst,clamp} from './driver-pro.js'
@@ -10,12 +10,14 @@ const EYE={x:.178,y:.018,z:.258,rx:.150,ry:.142,rz:.136,hw:.128,up:.068,low:.074
 export const meta={iris:'#4f7f9c',pro:{eye:EYE,lid:'#efac84'},gaze:.5}
 export const eyes=(a,w,h,side)=>drawEye(a,w,h,side,{iris:meta.iris,r:.262,x:-.02,y:0})
 const SKIN='#ffc199'
-export default function pietro(){
- const F=proFace({skin:SKIN,blush:'#f0664e',wide:.915,eye:EYE,stubble:{color:'#96684a',k:.34},open:.13,
+// il viso e' in comune col gemello Matte (driver-matte.js)
+export const viso=(piu={})=>proFace({skin:SKIN,blush:'#f0664e',wide:.915,eye:EYE,stubble:{color:'#96684a',k:.34},open:.13,
   nose:{y:-.146,z:.492,rx:.084,ry:.076,rz:.094,wing:.044,wy:-.160,bridge:.044,by:.078,bz:.402},
   jaw:{w:.338,y:-.262,h:.225,cw:.172,cy:-.432,cz:.222,ch:.094},cheek:{x:.232,y:-.140,z:.298,rx:.126,ry:.100,rz:.095},
   mouth:{y:-.324,w:.208,curve:.076,tilt:.014,lip:.70,crease:1},ear:{x:.462,y:-.075,s:1.0},ridge:{k:.75},
-  brow:{pts:[[.060,.176,.026],[.122,.196,.037],[.210,.216,.038],[.292,.198,.028],[.354,.150,.005]],raise:.020,lift:.028,flat:.62}})
+  brow:{pts:[[.060,.176,.026],[.122,.196,.037],[.210,.216,.038],[.292,.198,.028],[.354,.150,.005]],raise:.020,lift:.028,flat:.62},...piu})
+export default function pietro(){
+ const F=viso()
  const c=[0,.10,-.055],r=[.412,.478,.448],sh=shell(c,r),L=[],R=rand(23),rad=PI/180
  // onda: da una direzione all'altra passando sopra la testa, con altezza propria
  const dir=(a,e)=>[cos(e*rad)*sin(a*rad),sin(e*rad),cos(e*rad)*cos(a*rad)]

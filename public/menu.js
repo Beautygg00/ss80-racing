@@ -1,5 +1,5 @@
-// MENU a passi, come nei giochi di kart: titolo -> cilindrata -> coppa o corsa singola -> pilota -> mappa. Il kart 3D gira dietro. CSS qui dentro, base e font in hud.js.
-// createMenu({racers,tracks,track,laps,icon,portrait,outline(i)->punti,sound,invited,cup:[indici],onSelect(id),onStart(i),onCup(),onOnline(i),onCancel}) -> {show,go,status,wait,setPortrait,select,selected}
+// MENU a passi, come nei giochi di kart: titolo -> coppa o corsa singola -> pilota -> mappa. Il kart 3D gira dietro. CSS qui dentro, base e font in hud.js.
+// createMenu({racers,tracks,track,laps,icon,portrait,outline(i)->punti,sound,invited,cup:[indici],onSelect(id),onStart(i),onCup(),onOnline(i,numero|undefined),onCancel}) -> {show,go,status,wait,setPortrait,select,selected}
 // La mappa scelta qui e' solo una scelta: la carica game.js dopo GARA! / INVITA. La cartina di Padova e' public/cartina.webp (tools/cartina.mjs); i percorsi sopra arrivano dai dati delle piste. Foto: public/pista-<query>.jpg (tools/previews.mjs).
 import {CARTINA as MAP} from './cartina.js'
 import {baseCSS,canvasOf,drawIcon,fallbackPortrait,ITEM,KEY} from './hud.js'
@@ -21,11 +21,12 @@ const CSS=`
 #ss-menu .tag{font-size:calc(2.25*var(--u));background:var(--ink);padding:.6em .95em .5em;transform:skewX(-9deg);border-radius:.35em;color:#fff;margin-bottom:.35em}#ss-menu .tag span{display:block;transform:skewX(9deg)}
 #ss-menu .name{font-size:calc(12*var(--u));white-space:nowrap;margin-left:.06em;transform-origin:0 70%;letter-spacing:.045em;-webkit-text-stroke:0;filter:drop-shadow(0 .055em 0 var(--ink));--g:linear-gradient(#fffbd0 22%,#ffe531 46%,#ffb700 60%,#ff8a00 84%)}
 #ss-menu .name:before{-webkit-text-stroke:.15em var(--ink)}
-#ss-menu .grid{display:grid;grid-template-columns:repeat(4,1fr);gap:calc(1.9*var(--u)) calc(1.7*var(--u));padding-left:calc(.8*var(--u))}
+#ss-menu .grid{display:grid;grid-template-columns:repeat(var(--cols,4),1fr);gap:calc(1.9*var(--u)) calc(1.7*var(--u));padding-left:calc(.8*var(--u))}
 #ss-menu .tile{position:relative;height:calc(14*var(--u));transform:skewX(-7deg);border-radius:calc(1.9*var(--u));border:calc(.55*var(--u)) solid #fff;outline:calc(.45*var(--u)) solid var(--ink);box-shadow:0 calc(1.15*var(--u)) 0 var(--ink);background:linear-gradient(150deg,color-mix(in srgb,var(--tc) 45%,#fff),var(--tc) 60%,var(--td));transition:transform .18s cubic-bezier(.3,1.9,.5,1)}
 #ss-menu .tile .cl{position:absolute;inset:0;border-radius:calc(1.3*var(--u));overflow:hidden}
 #ss-menu .tile canvas{position:absolute;left:50%;top:50%;height:112%;aspect-ratio:1;transform:translate(-50%,-55%) skewX(7deg)}
 #ss-menu .tile b{position:absolute;left:0;right:0;bottom:0;font-size:calc(1.95*var(--u));padding:.42em 0 .34em;background:#17103fe6;border-radius:0 0 calc(1.25*var(--u)) calc(1.25*var(--u));white-space:nowrap;text-align:center}
+#ss-menu .grid.wide{gap:calc(1.9*var(--u)) calc(1.3*var(--u))}#ss-menu .grid.wide .tile{height:calc(12.6*var(--u))}#ss-menu .grid.wide .tile b{font-size:calc(1.6*var(--u))}
 #ss-menu .tile:hover{transform:skewX(-7deg) translateY(calc(-.6*var(--u))) scale(1.03)}
 #ss-menu .tile.sel{z-index:3;transform:skewX(-7deg) translateY(calc(-.8*var(--u))) scale(1.09);border-color:var(--sun);animation:ssglow .7s infinite alternate ease-in-out}
 #ss-menu .tile.sel:active,#ss-menu .tile:active{transform:skewX(-7deg) scale(.97)}
@@ -59,9 +60,7 @@ const CSS=`
 #ss-menu .card>*{transform:skewX(7deg)}
 #ss-menu .card .t{flex:1;min-width:0;display:grid;gap:.55em;font-size:calc(2*var(--u))}
 #ss-menu .card .t b{font-weight:400;font-size:calc(3.3*var(--u));line-height:1.05;-webkit-text-stroke:.2em var(--ink);paint-order:stroke fill}
-#ss-menu .card.cc{height:calc(12.4*var(--u))}#ss-menu .card.cc .t{font-size:calc(2.6*var(--u))}#ss-menu .card.cc .n{font-size:calc(7*var(--u));width:calc(25*var(--u));-webkit-text-stroke:.16em var(--ink);paint-order:stroke fill}#ss-menu .card.cc .n small{font-size:.5em;margin-left:.12em}
 #ss-menu .card.sel{background:linear-gradient(#fff48a,#ffd60a 48%,#ff9d00);border-color:#fff;transform:skewX(-7deg) translateX(calc(1.2*var(--u))) scale(1.03);animation:ssglow .7s infinite alternate ease-in-out;z-index:2}#ss-menu .card.sel .t{color:var(--ink)}#ss-menu .card.sel .t b{color:#fff}
-#ss-menu .card.off{background:linear-gradient(#5d6687,#3a4164);cursor:default;border-color:#aab2cc;opacity:.82}#ss-menu .card.off .n{color:#c5cbe0}#ss-menu .card.off svg{width:calc(5*var(--u));height:calc(5*var(--u))}
 #ss-menu .card.trk{height:calc(11.6*var(--u))}#ss-menu .card.trk .t b{font-size:calc(2.9*var(--u))}#ss-menu .card.trk svg{height:calc(8.6*var(--u));width:calc(8.6*var(--u));flex:none;overflow:visible}
 #ss-menu .city{position:absolute;inset:0 0 calc(13*var(--u));overflow:hidden;background:#fff}
 #ss-menu .city .w{position:absolute;left:0;top:0;transform-origin:0 0;transition:transform .75s cubic-bezier(.4,0,.15,1)}#ss-menu .city .w>img,#ss-menu .city .w>svg{position:absolute;inset:0;width:100%;height:100%;display:block}
@@ -85,14 +84,25 @@ const CSS=`
 #ss-menu .panel.maps{justify-content:flex-start}#ss-menu .maps .scr{flex:0 1 auto;min-height:0;overflow-y:auto;overscroll-behavior:contain;touch-action:pan-y;pointer-events:auto;scrollbar-width:none;scroll-padding:calc(5*var(--u)) 0;display:flex;flex-direction:column;gap:calc(2.5*var(--u));margin:0 calc(-3*var(--u));padding:calc(1.2*var(--u)) calc(3*var(--u)) calc(2.2*var(--u))}#ss-menu .maps .scr::-webkit-scrollbar{display:none}
 #ss-menu .maps .scr.up{mask-image:linear-gradient(#0000,#000 9%)}#ss-menu .maps .scr.dn{mask-image:linear-gradient(#000 91%,#0000)}#ss-menu .maps .scr.up.dn{mask-image:linear-gradient(#0000,#000 9% 91%,#0000)}
 #ss-menu .card.md{height:calc(19*var(--u))}#ss-menu .card.md svg{width:calc(12*var(--u));height:calc(12*var(--u));flex:none}#ss-menu .card.md .t{font-size:calc(2.1*var(--u));line-height:1.2}#ss-menu .card.md .t b{font-size:calc(4.2*var(--u))}
+#ss-menu.cup .card.trk,#ss-menu.cup .city .ln{pointer-events:none}#ss-menu.cup .card.trk.sel,#ss-menu.cup .card.trk.hov{animation:none;transform:skewX(-7deg);background:linear-gradient(#4a90ff,#1c62f2 55%,#134bd0)}#ss-menu.cup .card.trk .t{color:#fff}#ss-menu.cup .card.trk.hov{border-color:var(--sun);transform:skewX(-7deg) translateX(calc(1.2*var(--u)))}
 #ss-menu.cup .city .ln{opacity:1}#ss-menu.cup .city .ln .a{stroke-width:15px}#ss-menu.cup .city .ln .b{stroke-width:8px}#ss-menu.cup .city .ln.sel .a{stroke-width:19px}#ss-menu.cup .city .ln.sel .b{stroke-width:11px}
 #ss-menu .card.hov:not(.sel){background:linear-gradient(#8fc0ff,#3f86ff 55%,#1c62f2);transform:skewX(-7deg) translateX(calc(1.2*var(--u)))}
 #ss-menu .steps{display:flex;gap:calc(1*var(--u));font-size:calc(2.1*var(--u))}
 #ss-menu .steps span{display:flex;align-items:center;gap:.6em;padding:.55em .9em .45em;border-radius:.4em;transform:skewX(-9deg);background:#0004;color:#a9b2e6}#ss-menu .steps .now{background:#fff;color:var(--ink)}#ss-menu .steps .done{color:#fff;background:#1c62f2}
+#ss-menu .cifre{display:flex;gap:calc(1.6*var(--u))}#ss-menu .cifre i{flex:1;height:calc(13*var(--u));display:grid;place-items:center;font:calc(8.5*var(--u))/1 'SS80 Kart';background:#17103fbf;border:calc(.5*var(--u)) solid #fff8;border-radius:calc(1.6*var(--u));transform:skewX(-7deg)}#ss-menu .cifre i.now{border-color:var(--sun)}
+#ss-menu .tasti{display:grid;grid-template-columns:repeat(6,1fr);gap:calc(1.5*var(--u)) calc(1.1*var(--u))}#ss-menu .tasti .btn{height:calc(10.5*var(--u));padding:0;font-size:calc(4.6*var(--u))}#ss-menu .tasti .del{grid-row:1/3;grid-column:6;height:auto;font-size:calc(2.2*var(--u))}
+@media(orientation:landscape){#ss-menu .home{gap:calc(2.3*var(--u))}#ss-menu .home .sign{font-size:calc(13*var(--u))}#ss-menu .home .rac{font-size:calc(9*var(--u));margin:calc(2*var(--u)) 0 calc(1.5*var(--u)) calc(1*var(--u))}#ss-menu .home .go{font-size:calc(4.8*var(--u))}}
+#ss-menu[data-step=comandi] .steps{visibility:hidden}
+#ss-menu .com{margin:0;display:grid;grid-template-columns:auto 1fr;gap:calc(1.7*var(--u)) calc(1.8*var(--u));align-items:center;font-size:max(calc(2.3*var(--u)),12px);line-height:1.15}#ss-menu .com dt{background:#fff;color:var(--ink);border-radius:.4em;padding:.5em .6em .4em;text-align:center}#ss-menu .com dd{margin:0}
+#ss-menu .home small{display:block;font-size:max(.46em,11px);margin-top:.35em;opacity:.85}#ss-menu .home .btn>span{text-align:left}#ss-menu .home .how{width:auto!important;font-size:calc(2.6*var(--u))}
+#ss-menu .card .t{font-size:max(calc(2.1*var(--u)),11px)}
 #ss-menu .back{font-size:calc(2.7*var(--u))}
 #ss-menu .stat{left:calc(var(--w) + 5*var(--u));right:calc(3.4*var(--u));max-width:none;top:calc(10*var(--u));bottom:auto}
 #ss-menu[data-step=pilot] .stat{top:auto;bottom:calc(16.5*var(--u))}
 @media(pointer:coarse){#ss-menu .keys{display:none}}
+/* iPhone: contenuti fuori da tacca e barra in basso */
+@media(orientation:landscape){#ss-menu{--w0:var(--sl,0px)}#ss-menu :is(.edge,.slab){padding-left:var(--sl);width:calc(var(--w) + var(--x,0px) + var(--sl))}#ss-menu :is(.panel,.home,.cap){translate:var(--sl) 0}#ss-menu footer{padding-left:calc(3.4*var(--u) + var(--sl));padding-right:calc(3.4*var(--u) + var(--sr));}}
+@media(orientation:portrait){#ss-menu footer{box-sizing:border-box;padding-bottom:max(12px,var(--sb))!important}#ss-menu header{translate:0 var(--st)}#ss-menu .home{margin-bottom:var(--sb)}}
 @media(orientation:portrait){
  #ss-menu .keys{display:none}
  #ss-menu .edge,#ss-menu .slab{width:100%;top:auto;height:calc(107*var(--u) + var(--x,0px));clip-path:polygon(0 calc(5*var(--u)),100% 0,100% 100%,0 100%)}
@@ -100,13 +110,13 @@ const CSS=`
  #ss-menu .slab i:after{right:0;top:calc(4*var(--u));font-size:calc(34*var(--u))}
  #ss-menu .panel{top:auto;left:calc(3.5*var(--u));right:calc(3.5*var(--u));width:auto;height:calc(80*var(--u));bottom:calc(25*var(--u))}
  #ss-menu header{transform:scale(.82);transform-origin:0 0;position:fixed;left:calc(4*var(--u));top:calc(4*var(--u))}
- #ss-menu .name{font-size:calc(11*var(--u))}#ss-menu .tile{height:calc(17*var(--u))}#ss-menu .tile b{font-size:calc(2.4*var(--u))}
+ #ss-menu .name{font-size:calc(11*var(--u))}#ss-menu .tile{height:calc(17*var(--u))}#ss-menu .tile b{font-size:calc(2.4*var(--u))}#ss-menu .grid.wide .tile{height:calc(16*var(--u))}#ss-menu .grid.wide .tile b{font-size:calc(2*var(--u))}
  #ss-menu .bars{font-size:calc(2.1*var(--u))}#ss-menu .sig b{font-size:calc(2.5*var(--u))}#ss-menu .sig p{font-size:calc(2.5*var(--u))}
  #ss-menu footer{height:calc(25*var(--u));align-items:center;gap:calc(1.8*var(--u));padding:0 calc(3.5*var(--u)) 12px}
  #ss-menu .go{font-size:calc(5.2*var(--u));padding:.4em 1.1em .32em}
  #ss-menu[data-step=title] .edge,#ss-menu[data-step=title] .slab{transform:translateY(112%)}
  #ss-menu .home{left:0;right:0;top:auto;height:auto;bottom:calc(9*var(--u));align-items:center}#ss-menu .home .lg{position:fixed;top:calc(9*var(--u));left:0;right:0;display:grid;justify-items:center}#ss-menu .home .rac{margin:calc(1*var(--u)) 0 0}#ss-menu .home .btn{width:86vw!important}
- #ss-menu .panel.list{gap:calc(2.2*var(--u))}#ss-menu .card.cc{height:calc(12.5*var(--u))}#ss-menu .card .t{font-size:calc(2.5*var(--u))}
+ #ss-menu .panel.list{gap:calc(2.2*var(--u))}#ss-menu .card .t{font-size:calc(2.5*var(--u))}
  #ss-menu .city{bottom:calc(100*var(--u))}#ss-menu .cap{left:calc(4*var(--u));bottom:calc(110*var(--u))}#ss-menu .cap .ph{width:calc(19*var(--u));height:calc(13*var(--u))}#ss-menu .cap .nm{font-size:calc(5*var(--u))}
  #ss-menu footer{justify-content:space-between}#ss-menu .steps{display:none}#ss-menu .back{font-size:calc(3.4*var(--u))}
  #ss-menu .stat,#ss-menu[data-step=pilot] .stat{left:4vw;right:4vw;top:calc(17*var(--u));bottom:auto}
@@ -114,10 +124,9 @@ const CSS=`
 `
 const NAMES={speed:'VELOCITÀ',accel:'ACCELERAZIONE',handling:'MANOVRA',weight:'PESO'}
 const el=(t,c,h)=>{const e=document.createElement(t);if(c)e.className=c;if(h!=null)e.innerHTML=h;return e}
-const CC=[[50,'SI IMPARA QUI',1],[100,'IN ARRIVO'],[150,'IN ARRIVO'],[200,'IN ARRIVO']]
 const CUPSVG='<svg viewBox="0 0 48 48"><g stroke="#17103f" stroke-width="3" stroke-linejoin="round"><path d="M12 10H4c0 9 4 13 10 14M36 10h8c0 9-4 13-10 14" fill="none" stroke-width="8"/><path d="M12 10H4c0 9 4 13 10 14M36 10h8c0 9-4 13-10 14" fill="none" stroke="#ffc21a"/><path d="M20 30h8v7h-8z" fill="#ff9d00"/><path d="M11 5h26c0 15-4 26-13 26S11 20 11 5Z" fill="#ffd60a"/><path d="M13 37h22v6H13z" fill="#fff"/></g><path d="M16 9c.4 8 2 13 4.5 16" fill="none" stroke="#fffbd0" stroke-width="3" stroke-linecap="round"/></svg>'
+const KEYSVG='<svg viewBox="0 0 48 48"><g stroke="#17103f" stroke-width="3" stroke-linejoin="round" fill="#fff"><path d="M4 4h22v40H4z" fill="#ffc21a"/><path d="M46 20H34v-6L20 24l14 10v-6h12z"/></g></svg>'
 const FLAGSVG='<svg viewBox="0 0 48 48"><path d="M9 4v41" stroke="#17103f" stroke-width="8" stroke-linecap="round"/><path d="M9 4v41" stroke="#fff" stroke-width="3" stroke-linecap="round"/><path d="M11 7h32l-5 11 5 11H11z" fill="#fff" stroke="#17103f" stroke-width="3" stroke-linejoin="round"/><path d="M12 8h8v7h-8zM28 8h8v7h-8zM20 15h8v7h-8zM12 22h8v6h-8zM28 22h8v6h-8z" fill="#17103f"/></svg>'
-const LOCK='<svg viewBox="0 0 24 24"><path d="M7 11V8a5 5 0 0 1 10 0v3" fill="none" stroke="#17103f" stroke-width="5"/><path d="M7 11V8a5 5 0 0 1 10 0v3" fill="none" stroke="#fff" stroke-width="2.4"/><rect x="4" y="10.5" width="16" height="11" rx="2.6" fill="#ffd60a" stroke="#17103f" stroke-width="1.6"/><circle cx="12" cy="15.4" r="1.5" fill="#17103f"/><path d="M12 15.5v3" stroke="#17103f" stroke-width="1.5"/></svg>'
 // sagoma della pista vista dall'alto, dai punti del tracciato
 export function outline(pts=[]){
  if(!pts.length)return ''
@@ -131,22 +140,25 @@ export function createMenu(opts={}){
  const cupIds=opts.cup||[],cupN=cupIds.length
  const root=el('section','ss');root.id='ss-menu';root.hidden=true
  const LOGO='<span class="sign k">SS80</span><span class="rac big k" data-t="RACING">RACING</span>'
- root.innerHTML=`<div class="city" data-s="map"><div class="w" style="width:${MAP.w}px;height:${MAP.h}px"><img alt="Cartina di Padova" src="cartina.webp"><svg viewBox="${MAP.x0} ${MAP.z0} ${MAP.w} ${MAP.h}"><rect class="veil" x="${MAP.x0-3000}" y="${MAP.z0-3000}" width="9000" height="9000"/></svg>${MAP.labels.map(([t,[x,z],s])=>`<b class="pl ${s?'ss':'k'}" style="left:${x-MAP.x0}px;top:${z-MAP.z0}px">${t}</b>`).join('')}<div class="via"><i></i></div><div class="me"><i></i></div></div></div>
+ root.innerHTML=`<div class="city" data-s="map"><div class="w" style="width:${MAP.w}px;height:${MAP.h}px"><img alt="Cartina di Padova" ${mobile?'src="cartina-s.webp" loading="lazy"':'src="cartina.webp"'}><svg viewBox="${MAP.x0} ${MAP.z0} ${MAP.w} ${MAP.h}"><rect class="veil" x="${MAP.x0-3000}" y="${MAP.z0-3000}" width="9000" height="9000"/></svg>${MAP.labels.map(([t,[x,z],s])=>`<b class="pl ${s?'ss':'k'}" style="left:${x-MAP.x0}px;top:${z-MAP.z0}px">${t}</b>`).join('')}<div class="via"><i></i></div><div class="me"><i></i></div></div></div>
  <div class="cap k" data-s="map"><div class="ph">${tracks.map(t=>`<img alt="" src="pista-${t.query}.jpg">`).join('')}</div><div><div class="nm"></div><span></span></div></div>
  <div class="edge e0"></div><div class="edge e1"></div><div class="edge e2"></div><div class="slab"><i></i></div>
- <div class="home" data-s="title"><div class="lg">${LOGO}</div><button class="btn go"><span>GIOCA</span></button><button class="btn duo"><span>CON UN AMICO</span></button></div>
- <div class="panel list" data-s="cc"><header>${LOGO}</header><div class="ttl k">SCEGLI LA CILINDRATA</div>${CC.map(([n,t,ok])=>`<button class="card cc k${ok?' sel':' off'}"${ok?'':' disabled'}><span class="n">${n}<small>CC</small></span><span class="t">${t}</span>${ok?'':LOCK}</button>`).join('')}</div>
+ <div class="home" data-s="title"><div class="lg">${LOGO}</div><button class="btn go"><span>GIOCA DA SOLO<small>COPPA O CORSA SINGOLA</small></span></button><button class="btn duo"><span>CON GLI AMICI<small>ONLINE, FINO A 8</small></span></button><button class="btn how"><span>COME SI GUIDA</span></button></div>
  <div class="panel list" data-s="mode"><header>${LOGO}</header><div class="ttl k">COME VUOI CORRERE?</div><button class="card md k">${CUPSVG}<span class="t"><b>COPPA PADOVA</b>${cupN} GARE DI FILA, UNA CLASSIFICA</span></button><button class="card md k">${FLAGSVG}<span class="t"><b>CORSA SINGOLA</b>UNA GARA SULLA MAPPA CHE VUOI</span></button></div>
+ <div class="panel list" data-s="stanza"><header>${LOGO}</header><div class="ttl k">CORRI CON GLI AMICI</div><button class="card md k new">${FLAGSVG}<span class="t"><b>CREA STANZA</b>RICEVI UN NUMERO DA DIRE AGLI AMICI</span></button><button class="card md k join">${KEYSVG}<span class="t"><b>ENTRA</b>UN AMICO TI HA DATO IL NUMERO</span></button></div>
+ <div class="panel list" data-s="comandi"><header>${LOGO}</header><div class="ttl k">COME SI GUIDA</div><dl class="com k">${(mobile?[['POLLICE SINISTRO','STERZI. IL KART ACCELERA DA SOLO'],['DRIFT','TIENILO IN CURVA: QUANDO LASCI HAI IL TURBO'],['USA','LANCI L\'OGGETTO PRESO DAI CUBI'],['MOSSA','IL TUO COLPO SPECIALE, QUANDO È CARICO'],['▼','FRENI E VAI INDIETRO']]:[['↑ ↓','ACCELERI E FRENI'],['← →','STERZI'],['SPAZIO','DRIFT: TIENILO IN CURVA, QUANDO LASCI HAI IL TURBO'],['E','LANCI L\'OGGETTO PRESO DAI CUBI'],['Q','LA TUA MOSSA SPECIALE, QUANDO È CARICA'],['R','TORNI IN PISTA SE SEI BLOCCATO']]).map(([k,t])=>`<dt>${k}</dt><dd>${t}</dd>`).join('')}</dl></div>
+ <div class="panel list" data-s="numero"><header>${LOGO}</header><div class="ttl k">NUMERO DELLA STANZA</div><div class="cifre">${'<i></i>'.repeat(5)}</div><div class="tasti">${[1,2,3,4,5,6,7,8,9,0].map(n=>`<button class="btn" data-n="${n}"><span>${n}</span></button>`).join('')}<button class="btn del"><span>CANC</span></button></div></div>
  <div class="panel pil" data-s="pilot"><header>${LOGO}</header>
  <div class="who"><div class="tag k"><span></span></div><div class="name big k"></div></div><div class="grid"></div>
  <div class="data"><div class="bars k">${Object.entries(NAMES).map(([k,n])=>`<span class="o">${n}</span><div class="bar" data-s="${k}">${'<i></i>'.repeat(5)}</div>`).join('')}</div><div class="sig"><div class="ic"></div><div><b class="k"></b><p></p></div></div></div></div>
  <div class="panel list maps" data-s="map"><header>${LOGO}</header><div class="ttl k">SCEGLI LA MAPPA</div><div class="scr"></div></div>
  ${mobile?'':`<div class="keys k"><span><kbd>${KEY(0)}</kbd><kbd>${KEY(90)}</kbd><kbd>${KEY(-90)}</kbd><kbd>${KEY(180)}</kbd>SCEGLI</span><span><kbd>INVIO</kbd>AVANTI</span><span class="esc"><kbd>ESC</kbd>INDIETRO</span></div>`}
- <footer data-s="cc mode pilot map"><button class="btn back"><span>INDIETRO</span></button><div class="sp"></div><div class="steps k"></div><div class="sp"></div><button class="btn go fwd"><span></span></button></footer><div class="stat" hidden></div>`
+ <footer data-s="mode stanza numero comandi pilot map"><button class="btn back"><span>INDIETRO</span></button><div class="sp"></div><div class="steps k"></div><div class="sp"></div><button class="btn go fwd"><span></span></button></footer><div class="stat" hidden></div>`
  document.body.append(root)
- const q=s=>root.querySelector(s),grid=q('.grid'),name=q('.name'),stat=q('.stat'),icons={},fwd=q('.fwd'),back=q('.back'),home=[q('.home .go'),q('.duo')],shots=[...root.querySelectorAll('.cap img')],sections=[...root.children].filter(e=>e.dataset.s)
+ const q=s=>root.querySelector(s),grid=q('.grid'),name=q('.name'),stat=q('.stat'),icons={},fwd=q('.fwd'),back=q('.back'),home=[q('.home .go'),q('.duo'),q('.how')],shots=[...root.querySelectorAll('.cap img')],sections=[...root.children].filter(e=>e.dataset.s)
  for(const m of shots)m.onerror=()=>m.remove()
  const ico=k=>{if(!icons[k]){let c;try{c=icon?.(k)}catch{}icons[k]=canvasOf(c||drawIcon(k),224)}return icons[k]}
+ const cols=Math.max(4,Math.ceil(racers.length/2));grid.style.setProperty('--cols',cols);grid.classList.toggle('wide',cols>4) // sempre due righe
  // cliccare cio' che e' gia' scelto vale come AVANTI
  const tiles=racers.map((r,i)=>{const b=el('button','tile','<div class="cl"></div>');b.setAttribute('aria-label',r.name);b.style.setProperty('--tc',r.color);b.style.setProperty('--td',r.dark)
   b.firstChild.append(canvasOf(portrait?.(r.id)||fallbackPortrait(r),256));b.append(el('b','k',r.name.replace(/^IL /,'')));b.onclick=()=>{if(waiting)return;i===sel?next():pick(i)};grid.append(b);return b})
@@ -157,34 +169,46 @@ export function createMenu(opts={}){
  const roads=tracks.map((t,i)=>{const pts=(opts.outline?.(i)||[]).map(p=>[p[0],p[1]]),line=(x0,z0)=>'M'+pts.filter((_,j)=>j%4===0).map(p=>(p[0]-x0).toFixed(1)+' '+(p[1]-z0).toFixed(1)).join('L')+'Z',g=document.createElementNS('http://www.w3.org/2000/svg','g'),xs=pts.map(p=>p[0]),zs=pts.map(p=>p[1]);if(!pts.length)return null
   g.setAttribute('class','ln');g.innerHTML='habc'.split('').map(k=>`<path class="${k}" d="${line(0,0)}"/>`).join('');choose(g,i);q('.city svg').append(g)
   return {g,local:line(MAP.x0,MAP.z0),start:pts[0],box:[Math.min(...xs),Math.min(...zs),Math.max(...xs),Math.max(...zs)]}})
- const modes=[...root.querySelectorAll('.card.md')];modes.forEach((b,i)=>b.onclick=()=>{setCup(!i);next()})
- if(!opts.onOnline)home.pop().remove() // sito statico: si gioca da soli
- let cup=cupN>1,shown=-1,sel=-1,map=-1,step='title',foot=0,friend=false,guest=!!opts.invited,waiting=false
- q('.card.cc.sel').onclick=()=>next();fwd.onclick=()=>next();back.onclick=()=>prev()
- home[0].onclick=()=>{friend=false;setCup(cupN>1);go('cc',1)};if(home[1])home[1].onclick=()=>{friend=true;setCup(false);go('cc',1)};home.forEach((b,i)=>b.onpointerenter=()=>{foot=i;mark()})
+ const modes=[...root.querySelectorAll('[data-s=mode] .card.md')];modes.forEach((b,i)=>b.onclick=()=>{setCup(!i);next()})
+ home[2].onclick=()=>go('comandi',1)
+ let cup=cupN>1,shown=-1,sel=-1,map=-1,step='title',foot=0,friend=false,join=false,digits='',guest=!!opts.invited,waiting=false
+ fwd.onclick=()=>next();back.onclick=()=>prev()
+ home[0].onclick=()=>{friend=false;setCup(cupN>1);go(flow()[1],1)};home[1].onclick=()=>{friend=true;setCup(false);go('stanza',1)};home.forEach((b,i)=>b.onpointerenter=()=>{foot=i;mark()})
+ const rooms=[q('.new'),q('.join')],side=b=>{join=b;rooms.forEach((e,i)=>e.classList.toggle('sel',join===!!i));label()}
+ rooms.forEach((b,i)=>b.onclick=()=>{side(!!i);next()})
+ // numero: tasti a schermo (niente tastiera del telefono) oppure cifre della tastiera
+ function digit(n){if(waiting)return;digits=n==null?digits.slice(0,-1):(digits+n).slice(0,5);sound('select');status('');showNum();if(digits.length===5&&n!=null)setTimeout(()=>step==='numero'&&next(),180)} // all'ultima cifra si entra da soli
+ function showNum(){[...q('.cifre').children].forEach((e,i)=>{e.textContent=digits[i]||'';e.classList.toggle('now',i===digits.length)});label()}
+ for(const b of root.querySelectorAll('.tasti .btn'))b.onclick=()=>digit(b.dataset.n)
  const mark=()=>home.forEach((b,i)=>b.classList.toggle('on',i===foot))
  function fitName(){name.style.fontSize='';const w=name.offsetWidth,m=q('.pil').clientWidth*.95;if(w>m)name.style.fontSize=parseFloat(getComputedStyle(name).fontSize)*m/w+'px'}
- const flow=()=>['title','cc',...(friend||guest?[]:['mode']),'pilot','map']
- function setCup(b){cup=b&&cupN>1;modes.forEach((m,i)=>m.classList.toggle('sel',cup===!i));root.classList.toggle('cup',cup);q('.maps .ttl').textContent=cup?'COPPA PADOVA':'SCEGLI LA MAPPA'
+ const flow=()=>guest?['title','pilot','map']:friend?(join?['title','stanza','numero']:['title','stanza','pilot','map']):['title','mode','pilot','map']
+ function setCup(b){cup=b&&cupN>1;modes.forEach((m,i)=>m.classList.toggle('sel',cup===!i));root.classList.toggle('cup',cup);q('.maps .ttl').textContent=cup?'COPPA PADOVA: '+cupN+' GARE':'SCEGLI LA MAPPA'
   cards.forEach((c,i)=>{const n=cupIds.indexOf(i);c.hidden=cup&&n<0;c.querySelector('b').textContent=(cup?n+1+'. ':'')+tracks[i].name});if(cup)pickMap(cupIds[0],true);label()}
- function label(){fwd.firstChild.textContent=waiting?'IN ATTESA':guest?'ENTRA!':step!=='map'?'AVANTI':friend?'INVITA!':cup?'VIA!':'GARA!';fwd.disabled=waiting;back.firstChild.textContent=waiting?'ANNULLA':'INDIETRO'
-  const say={cc:['CILINDRATA','50CC'],mode:['MODALITÀ',cup?'COPPA':'SINGOLA'],pilot:['PILOTA',racers[sel]?.name],map:[cup?'GARE':'MAPPA','']},F=flow().slice(1),n=F.indexOf(step)
+ function label(){fwd.firstChild.textContent=waiting?'IN ATTESA':step==='comandi'?'HO CAPITO':guest||step==='numero'?'ENTRA!':step!=='map'?'AVANTI':friend?'CREA!':cup?'VIA!':'GARA!';fwd.disabled=waiting||step==='numero'&&digits.length<5;back.firstChild.textContent=waiting?'ANNULLA':'INDIETRO'
+  const say={stanza:['STANZA',join?'ENTRA':'CREA'],numero:['NUMERO',''],mode:['MODALITÀ',cup?'COPPA':'SINGOLA'],pilot:['PILOTA',racers[sel]?.name],map:[cup?'GARE':'MAPPA','']},F=flow().slice(1),n=F.indexOf(step)
   q('.steps').replaceChildren(...F.map((k,i)=>{const e=el('span',i===n?'now':i<n?'done':'');e.textContent=say[k][i<n?1:0];return e}))}
+ // in coppa le mappe si guardano soltanto: i percorsi si accendono uno alla volta, in ordine di gara
+ let tour=0
  function go(to,dir=0){
+  clearInterval(tour);if(to==='map'&&cup){light(cupIds[0]);tour=setInterval(()=>light(cupIds[(cupIds.indexOf(shown)+1)%cupN]),2600)}
   step=to;root.dataset.step=to;stat.hidden=true
   for(const e of sections)e.toggleAttribute('data-on',!e.dataset.s.split(' ').includes(to));const esc=q('.esc');if(esc)esc.hidden=to==='title'
   if(dir){sound(dir>0?'confirm':'select');for(const e of sections)if(!e.hasAttribute('data-on')&&e.matches('.panel,.home'))e.animate([{translate:dir*18+'% 0',opacity:0},{translate:'-1.5% 0',opacity:1,offset:.7},{translate:'0 0'}],{duration:300,easing:'ease-out'})}
-  if(to==='pilot')fitName();if(to==='map'){q('.city .me i').replaceChildren(canvasOf(tiles[sel].querySelector('canvas'),256));fades();frame(true,true);requestAnimationFrame(()=>frame())}label();mark();document.activeElement?.blur?.()
+  if(to==='pilot')fitName();if(to==='stanza'){friend=true;digits='';showNum();side(join)}if(to==='numero'){friend=join=true;digits='';showNum()}if(to==='map'){q('.city .me i').replaceChildren(canvasOf(tiles[sel].querySelector('canvas'),256));fades();frame(true,true);requestAnimationFrame(()=>frame())}label();mark();document.activeElement?.blur?.()
  }
  function next(){
   if(waiting)return
   if(step==='title')home[foot].click()
-  else if(step!=='map'&&!guest){const F=flow();go(F[F.indexOf(step)+1],1)}
+  else if(step==='comandi')go('title',-1)
+  else if(!guest&&step!==flow().at(-1)){const F=flow();go(F[F.indexOf(step)+1],1)}
+  else if(step==='numero'){if(digits.length===5){sound('confirm');wait(true);opts.onOnline?.(map,digits)}}
   else{sound('confirm');if(friend||guest){wait(true);opts.onOnline?.(map)}else if(cup)opts.onCup?.();else opts.onStart?.(map)}
  }
  function prev(){
   if(waiting){wait(false);status('');sound('select');guest=false;friend=true;opts.onCancel?.();label();return}
   if(step==='title')return
+  if(step==='comandi')return go('title',-1)
   if(guest){guest=false;opts.onCancel?.();return go('title',-1)}
   const F=flow();go(F[F.indexOf(step)-1],-1)
  }
@@ -222,7 +246,7 @@ export function createMenu(opts={}){
   q('.tag span').textContent='N. '+r.number+' · '+r.tag;name.textContent=name.dataset.t=r.name;fitName()
   name.animate([{transform:'translateX(-60%) skewX(-24deg) scale(.8)',opacity:0},{transform:'translateX(3%) skewX(8deg) scale(1.05)',opacity:1,offset:.6},{transform:'none'}],{duration:330,easing:'ease-out'})
   for(const b of q('.pil').querySelectorAll('.bar'))[...b.children].forEach((s,j)=>{s.style.setProperty('--i',j);s.style.setProperty('--v',j<(r.stats?.[b.dataset.s]||0)?1:0)})
-  q('.sig .ic').replaceChildren(ico(r.item));q('.sig b').textContent=it.name;q('.sig p').textContent=it.desc
+  q('.sig .ic').replaceChildren(ico(r.item));q('.sig b').textContent='MOSSA: '+it.name;q('.sig p').textContent=it.desc
   q('.sig canvas').animate([{transform:'scale(.3) rotate(-50deg)'},{transform:'scale(1.2) rotate(8deg)',offset:.55},{transform:'none'}],{duration:380,easing:'ease-out'})
   label();if(!quiet){sound('select');opts.onSelect?.(r.id)}
  }
@@ -231,19 +255,22 @@ export function createMenu(opts={}){
   const k=e.code,dx=(k==='ArrowRight'||k==='KeyD')-(k==='ArrowLeft'||k==='KeyA'),dy=(k==='ArrowDown'||k==='KeyS')-(k==='ArrowUp'||k==='KeyW'),n=racers.length,m=tracks.length
   if(dx||dy)e.preventDefault()
   if((dx||dy)&&!waiting){
-   if(step==='title'&&dy&&home[1]){foot=1-foot;sound('select');mark()}
-   if(step==='pilot'){if(dx)pick((sel+dx+n)%n);else pick((sel+dy*4+n)%n)}
+   if(step==='title'&&dy){foot=(foot+dy+3)%3;sound('select');mark()}
+   if(step==='pilot'){if(dx)pick((sel+dx+n)%n);else {const i=sel+dy*cols;pick(i<0?Math.min(n-1,i+2*cols):i>=n?(sel<cols?n-1:i%cols):i)}}
    if(step==='mode'){setCup(!cup);sound('select')}
-   if(step==='map')pickMap(cup?cupIds[(cupIds.indexOf(map)+(dy||dx)+cupN)%cupN]:(map+(dy||dx)+m)%m)
+   if(step==='stanza'){side(!join);sound('select')}
+   if(step==='map'&&!cup)pickMap((map+(dy||dx)+m)%m)
   }
+  if(step==='numero'&&/^(Digit|Numpad)\d$/.test(k)){e.preventDefault();return digit(k.at(-1))}
+  if(step==='numero'&&k==='Backspace'&&digits){e.preventDefault();return digit()}
   if(e.repeat)return
   if(k==='Enter'||k==='NumpadEnter'||k==='Space'){e.preventDefault();e.stopImmediatePropagation();next()}
   if(k==='Escape'||k==='Backspace'){e.preventDefault();e.stopImmediatePropagation();prev()}
  })
  addEventListener('resize',()=>{fitName();fades();if(step==='map')frame(false,true)});document.fonts?.load("40px 'SS80 Kart'").then(()=>{fitName();for(const k in icons)if(!icon)delete icons[k]}).catch(()=>{})
- pick(0,true);setCup(cup);pickMap(Math.min(track,tracks.length-1),true);go(guest?'pilot':'title');if(guest)status('Ti hanno invitato su '+tracks[map].name+'! Scegli il pilota ed entra.')
+ pick(0,true);setCup(cup);pickMap(Math.min(track,tracks.length-1),true);go(guest?'pilot':'title');if(guest)status('Ti hanno invitato a correre! Scegli il pilota ed entra.')
  return {root,go,wait,status,
-  show(b,to){root.hidden=!b;if(b&&to){waiting=guest=false;go(to)}},
+  show(b,to){root.hidden=!b;if(!b)clearInterval(tour);if(b&&to){waiting=guest=false;go(to)}},
   setPortrait(id,c){const i=racers.findIndex(r=>r.id===id);if(i>=0)tiles[i].querySelector('canvas').replaceWith(canvasOf(c,256))},
   select(id){const i=racers.findIndex(r=>r.id===id);if(i>=0)pick(i,true)},get step(){return step},get selected(){return racers[sel]?.id}}
 }

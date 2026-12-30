@@ -11,7 +11,7 @@ const pose=(s,d=0)=>{s=((s%LL)+LL)%LL;let x,z,a
  else if(s<2*S+C){x=60;z=-S+(s-S-C);a=PI}else{const t=(s-2*S-C)/30;x=30+30*cos(t);z=30*sin(t);a=PI+t}
  return {x:x+d*cos(a),z:z+d*sin(a),a,w:5}}
 const track={L:LL,pose,pads:[[60,1],[240,-1]],ramps:[[120,0,3,4,1]],heightAt:()=>0}
-const items=['token','soldi','falce','crollo','flash','mozzarella','sguardo','nebbia']
+const items=['token','soldi','falce','crollo','flash','mozzarella','sguardo','nebbia','gocce','cimelio']
 const kart=(slot,s,d=0)=>({slot,racer:{item:items[slot]},s,d,v:20,y:0,coins:5,star:0,ghost:0,blind:0,shrink:0,spin:0,launch:0,stun:0,boost:0,safe:0,events:[],drift:{},item:null,...pose(s,d)})
 const act={hurt,giveBoost}
 function world(n=8,own=()=>true,wire=()=>{},seed=7){
@@ -45,6 +45,10 @@ test('crollo: tre fulmini su chi sta davanti, mai due mosse insieme',()=>{const 
 test('crollo segue bene il bersaglio',()=>{const w=world(2),[a,b]=w.karts;a.v=26;b.v=10;w.g.give(b,'crollo');w.g.use(b);w.step(1.53);assert.equal(w.hits.length,1);assert(a.launch>0,'solo di striscio')})
 test('mozzarella: turbo, due tiri e carica doppia per 10 s',()=>{const w=world(3),[a,b,c]=w.karts;a.s=250;b.s=232;c.s=205;a.d=b.d=c.d=0;for(const k of [a,b,c])k.v=15;w.g.give(c,'mozzarella');assert(w.g.use(c));assert(c.boost>2&&c.lunch===10);assert.equal(w.g.ents.length,2)
  c.sp=0;w.g.charge(c,.1);assert(Math.abs(c.sp-.2)<1e-9);w.step(5);assert.deepEqual(w.hits.map(h=>h[0]).sort(),[0,1]);w.step(5.2);assert.equal(c.lunch,0);c.sp=0;w.g.charge(c,.1);assert(Math.abs(c.sp-.1)<1e-9)})
+test('gocce: 5,5 s di stella, il libro colpisce, chi viene toccato si gira',()=>{const w=world(3),[a,b,c]=w.karts;a.s=250;b.s=230;c.s=205;a.d=b.d=c.d=0;for(const k of [a,b,c])k.v=15;w.g.give(c,'gocce');assert(w.g.use(c));assert(c.star>5&&c.trip===5.5);w.step(3);assert.deepEqual(w.hits,[[1,'gocce']])
+ b.safe=b.spin=0;b.s=c.s;b.d=c.d;Object.assign(b,pose(b.s,b.d));w.step(.05);assert.equal(w.hits.length,2);w.step(3);assert.equal(c.trip,0);assert(!(c.star>0))})
+test('cimelio: tre medaglie, e con l\'elmetto i colpi rallentano soltanto',()=>{const w=world(3),[a,b,c]=w.karts;a.s=250;b.s=232;c.s=205;a.d=b.d=c.d=0;for(const k of [a,b,c])k.v=15;w.g.give(b,'cimelio');w.g.use(b);assert.equal(w.g.ents.length,3);assert.equal(b.armor,7);w.g.give(c,'token');w.g.use(c);w.step(4)
+ assert(!(b.spin>0)&&b.v<15&&b.v>9,'velocita '+b.v);assert(w.hits.some(h=>h[0]===0&&h[1]==='cimelio'));w.hits.length=0;w.step(3.2);assert.equal(b.armor,0);b.safe=b.spin=0;c.s=b.s-20;c.d=b.d;c.spin=c.launch=0;c.v=b.v=15;a.s=b.s+90;w.g.give(c,'token');w.g.use(c);w.step(3);assert(w.hits.some(h=>h[0]===1))})
 test('flash e sguardo solo a chi sta davanti',()=>{const w=world(4),k=w.karts;k[0].item={kind:'soldi',count:1,rolling:0};w.g.give(k[2],'flash');w.g.use(k[2]);w.step(.5);assert(k[0].blind>0&&k[1].blind>0&&!k[3].blind);assert(k[1].stun>0&&!k[0].stun,'stordito solo il piu vicino')
  w.g.give(k[2],'sguardo');w.g.use(k[2]);w.step(1.5);assert(k[0].shrink>0&&k[0].item===null&&!k[3].shrink)})
 test('stella e fantasma immuni, stella travolge',()=>{const w=world(3),[a,b,c]=w.karts;w.g.give(b,'pizza');w.g.use(b);w.g.give(c,'flash');w.g.use(c);w.step(.4);assert(!b.blind&&a.blind>0)

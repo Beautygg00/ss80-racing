@@ -152,6 +152,10 @@ export function createAudio({ctx=null}={}){
   flash(d,t){hiss(d,t,.018,.6,'highpass',2500);hiss(d,t+.05,.022,.5,'bandpass',3200,0,1.5);thump(d,t,320,.2,.03);tone(d,t+.07,'sine',2600,6400,.6,.055,{slide:.55});hiss(d,t+.02,.45,.18,'highpass',5500);bell(d,t+.06,3136,.06,.5)},
   mozzarella(d,t){for(const [i,k] of [0,.17,.32].entries()){hiss(d,t+k,.07,.34,'bandpass',900-i*160,420,1.4);thump(d,t+k,150-i*20,.16,.10);tone(d,t+k+.03,'sine',340-i*40,190,.08,.16,{slide:.07})}chime(d,t+.48,[72,76,79,84],.06,.14)}, // gnam gnam gnam, poi la carica
   mozza_hit(d,t){hiss(d,t,.16,.45,'lowpass',1700,300);thump(d,t,130,.4,.14);tone(d,t+.02,'sine',420,120,.16,.24,{slide:.12});for(let i=0;i<4;i++)tone(d,t+.1+i*.05,'sine',500+random()*400,260,.05,.09,{slide:.04})},
+  gocce(d,t){for(const [k,f] of [[0,1500],[.16,1900]]){tone(d,t+k,'sine',f*.5,f,.07,.3,{slide:.05});bell(d,t+k+.05,f*1.3,.06,.25)}[72,76,79,83,86,90,95].forEach((n,i)=>tone(d,t+.34+i*.055,'triangle',mtof(n),mtof(n+(i%2?.6:-.6)),.5,.09,{a:.02,vib:26,vr:7}));hiss(d,t+.34,.7,.14,'bandpass',700,5200,4,{a:.1})}, // plic, ploc, e si apre l'arcobaleno
+  libro_hit(d,t){thump(d,t,120,.55,.16);hiss(d,t,.08,.5,'bandpass',900,400,1.1);for(let i=0;i<6;i++)hiss(d,t+.12+i*.05,.035,.16,'bandpass',2200+random()*1600,0,1.5)},
+  cimelio(d,t){hiss(d,t,.22,.3,'lowpass',1300,300);thump(d,t+.3,190,.4,.10);bell(d,t+.3,620,.22,.7);bell(d,t+.305,1010,.12,.5);for(let i=0;i<3;i++)bell(d,t+.46+i*.20,2100+i*180,.10,.3)}, // cappotto, elmetto, tre medaglie
+  clang(d,t){bell(d,t,560,.30,.8);bell(d,t+.004,905,.18,.6);bell(d,t+.008,1490,.09,.4);thump(d,t,200,.3,.08)},
   sguardo(d,t){for(const n of [38,44,50])tone(d,t,'sawtooth',mtof(n),0,.8,.13,{a:.05,hold:.3,lp:380,lp1:1500,ls:.5,vib:8});for(const k of [0,.09])tone(d,t+k,'triangle',mtof(k?80:81),0,.5,.12,{vib:22,vr:7});thump(d,t,85,.6,.55)},
   nebbia(d,t){hiss(d,t,.9,.42,'bandpass',480,1500,1.3,{a:.22});for(const [i,n] of [77,80,84,89].entries())tone(d,t+i*.09,'sine',mtof(n),mtof(n)*.97,.55,.1,{a:.05,vib:18,vr:4.5})},
   pizza(d,t){tone(d,t,'sine',180,560,.13,.32,{slide:.1});for(let i=0;i<5;i++)hiss(d,t+.1+i*.038,.03,.4,'bandpass',1700+random()*1800,0,1.6);chime(d,t+.16,[72,76,79],.06,.15)},
@@ -177,7 +181,7 @@ export function createAudio({ctx=null}={}){
   star(d,t){chime(d,t,[72,76,79,84,88,91],.045,.13)}
  }
  // livelli misurati con studio-hud.html?s=audio: colpi grossi circa -15 dB RMS, suoni frequenti -20
- const TRIM={boccia:1.5,rossa:1.5,bacala:1.6,prosecco:1.5,pop:1.1,campana:1.1,nebbione:1.1,acqua:1.1,splash:1.2,piccione:1.5,tram:1.3,special:1.2,count:.66,lap:1.55,finallap:1.4,finish:2,tier1:1.8,tier2:1.95,tier3:2,boost:1.9,hop:1.8,land:1.4,coin:1.3,box:1.8,roulette:1.4,item:1.25,throw:2.8,hit:1.55,spin:1.8,bump:1.6,soldi:1.25,token:2.6,smash:1.5,crollo:.95,flash:2.5,mozzarella:1.3,mozza_hit:1.5,sguardo:.9,nebbia:1.35,pizza:2,spritz:1.5,pos_up:1.8,pos_down:2,select:2.9,confirm:1.4}
+ const TRIM={boccia:1.5,rossa:1.5,bacala:1.6,prosecco:1.5,pop:1.1,campana:1.1,nebbione:1.1,acqua:1.1,splash:1.2,piccione:1.5,tram:1.3,special:1.2,count:.66,lap:1.55,finallap:1.4,finish:2,tier1:1.8,tier2:1.95,tier3:2,boost:1.9,hop:1.8,land:1.4,coin:1.3,box:1.8,roulette:1.4,item:1.25,throw:2.8,hit:1.55,spin:1.8,bump:1.6,soldi:1.25,token:2.6,smash:1.5,crollo:.95,flash:2.5,mozzarella:1.3,mozza_hit:1.5,gocce:1.3,libro_hit:1.5,cimelio:1.3,clang:1.2,sguardo:.9,nebbia:1.35,pizza:2,spritz:1.5,pos_up:1.8,pos_down:2,select:2.9,confirm:1.4}
  const ALIAS={spritz3:'spritz',boccia3:'boccia',money:'soldi',crash:'hit',glare:'sguardo',swarm_hit:'hit',steal:'nebbia',monete:'coin',moneta:'coin',launch:'hit',shield:'bump',block:'bump',bad:'pos_down',splat:'smash',drop:'throw'}
  function play(name,{pan=0,gain=1}={}){
   const f=S[name]||S[ALIAS[name]];if(!ac||!f||(!offline&&ac.state!=='running')||!(gain>0))return

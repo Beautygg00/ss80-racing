@@ -82,6 +82,7 @@ const url=await p.evaluate(({D,x0,z0,w,h,PX,santo,orto})=>{
  for(let i=0;i*60<w;i++)for(let j=0;j*60<h;j++)if(!has.has(i+','+j)&&(i*60<w*.25||i*60>w*.8)&&(j*60<h*.3||j*60>h*.8))for(let n=0;n<4;n++)cl.push([X0+i*60+rnd()*60,Z0+j*60+rnd()*60,38+rnd()*20])
  cl.sort((a,b)=>a[1]-b[1]);for(const q of cl)puff(...q);for(const [x,z,r] of cl){g.fillStyle='#fff';g.beginPath();g.arc(x,z-r*.1,r*.86,0,7);g.fill()}
  console.log('palazzi',D.build.length,'strade',D.road.length,'px',c.width,c.height)
- return c.toDataURL('image/webp',.8)
+ const k=1290/c.width,q=document.createElement('canvas');q.width=1290;q.height=Math.round(c.height*k);const g2=q.getContext('2d');g2.imageSmoothingQuality='high';g2.drawImage(c,0,0,q.width,q.height)
+ return [c.toDataURL('image/webp',.8),q.toDataURL('image/webp',.74)] // la seconda e' per il telefono
 },{D:out,x0:Math.round(x0),z0:Math.round(z0),w,h,PX,santo:[city.santo.cx,city.santo.cz],orto:city.orto.poly})
-fs.writeFileSync('public/cartina.webp',Buffer.from(url.split(',')[1],'base64'));await b.close();console.log('cartina.webp',Math.round(fs.statSync('public/cartina.webp').size/1024)+' KB',labels.map(l=>l.join(' ')).join(' | '),x0,z0,w,h)
+url.forEach((u,i)=>fs.writeFileSync(i?'public/cartina-s.webp':'public/cartina.webp',Buffer.from(u.split(',')[1],'base64')));await b.close();console.log('cartina.webp',Math.round(fs.statSync('public/cartina.webp').size/1024)+' KB',labels.map(l=>l.join(' ')).join(' | '),x0,z0,w,h)

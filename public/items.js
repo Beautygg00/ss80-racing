@@ -4,7 +4,7 @@ import {hurt,giveBoost} from './drive.js'
 import {createLogic,INFO,KINDS,POOL,SPECIALS,DROPPABLE,CHARGE} from './items-logic.js'
 import {itemModel,itemIcon,boxLite,boxMaterial,boxUniforms,digitsLite,digitsMaterial,coinLite,coinLiteMaterial} from './item-models.js'
 export {INFO,KINDS,POOL,SPECIALS}
-const {sin,cos,PI,min,max,abs,hypot,atan2,random}=Math,ease=t=>1-(1-min(1,max(0,t)))**3,back=t=>{t=min(1,max(0,t))-1;return 1+2.7*t*t*t+1.7*t*t}
+const {sin,cos,PI,min,max,abs,hypot,atan2,random,floor}=Math,ease=t=>1-(1-min(1,max(0,t)))**3,back=t=>{t=min(1,max(0,t))-1;return 1+2.7*t*t*t+1.7*t*t}
 export function createItems({scene,track,karts,fx,audio,hooks,renderer}){
  const root=new T.Group();root.name='items';scene.add(root)
  const cam=new T.Vector3(),look=new T.Vector3(0,0,-1);let gl=renderer||null,seen=false,clock=0
@@ -87,6 +87,16 @@ export function createItems({scene,track,karts,fx,audio,hooks,renderer}){
     if(random()<dt*30)fx?.spawn?.('ball',p.x+random()*.5-.25,p.y+1.1,p.z+random()*.5-.25,{...wind(e,.35),vy:1+random()*1.5,life:.5,size:.18,size1:.04,color:'#ffffff',g:9})
     if(random()<dt*16)fx?.spawn?.('puff',p.x,p.y+1.1,p.z,{...wind(e,.2),vy:.3,life:.35,size:.4,size1:.9,color:'#eaf6ff',alpha:.45,drag:2,fade:1})},
    free(o){giveBack('mozzarella',o)}},
+  gocce:{ // il libro di fisica: vola aperto e sbatte le pagine
+   make(){return take('libro')},
+   up(o,e,dt){const p=put(o,e);o.position.y+=.15+.12*sin(e.age*9);if(e.dir<0)o.rotation.y+=PI;o.rotation.x=-.35;o.rotation.z=.25*sin(e.age*7);o.scale.setScalar(1.35);const f=.35+.5*abs(sin(e.age*16));o.userData.ali.forEach((a,i)=>a.rotation.z=(i?-1:1)*f);shade(p,.6,1.6)
+    if(random()<dt*26)fx?.spawn?.('star',p.x+random()*.6-.3,p.y+1,p.z+random()*.6-.3,{...wind(e,.3),vy:.8,life:.5,size:.3,size1:.04,color:ARCO[floor(random()*6)],spin:5})},
+   free(o){giveBack('libro',o)}},
+  cimelio:{ // medaglie che girano come monete lanciate
+   make(){return take('medaglia')},
+   up(o,e,dt){const p=put(o,e);o.visible=e.age>=0;if(!o.visible)return;o.rotation.y+=e.age*19;o.rotation.z=.25*sin(e.age*11);o.scale.setScalar(1.15);shade(p,.5,1.1)
+    if(random()<dt*22)fx?.spawn?.('flare',p.x,p.y+1.1,p.z,{...wind(e,.25),life:.3,size:.45,size1:.05,color:'#ffd66a',add:.5})},
+   free(o){giveBack('medaglia',o)}},
   flash:{
    make(){return take('flash')},
    up(o,e){const p=put(o,e),c=logic.by(e.by),k=back(e.age*8)*(1-ease((e.age-.75)*4));o.position.y=(c?.y||0)+1.75+(e.age>.22?.12*Math.exp(-(e.age-.22)*9):0);o.scale.setScalar(max(.01,k*1.15));o.rotation.x=e.fired?-.35*Math.exp(-(e.age-.22)*7):0},
@@ -180,6 +190,8 @@ export function createItems({scene,track,karts,fx,audio,hooks,renderer}){
    if(kind==='monete'){gag('monete',c,.7,above(1.45,.8));fx?.burst('coin',[c.x,(c.y||0)+1.5,c.z],vel(c))}
    if(kind==='nebbia'){gag('nebbia',c,1.3,above(1.4,1.05));fx?.burst('smoke',[c.x,(c.y||0)+.6,c.z],{count:14,color:'#6a6aa0',kart:c})}
    if(kind==='mozzarella'){const o=above(1.5,1.35);gag('mozzarella',c,.75,(g,q)=>{o(g,q);g.o.position.y-=ease((q-.3)*2)*.55;g.o.scale.multiplyScalar(q<.35?1:q<.55?.72:q<.72?.45:.2)});fx?.burst('sparkle',[c.x,(c.y||0)+1.4,c.z],{count:14,color:'#ffffff',kart:c})} // tre morsi e via
+   if(kind==='gocce'){const o=above(1.55,1.2);gag('gocce',c,1,(g,q)=>{o(g,q);g.o.rotation.z=2.5*ease((q-.15)*4);g.o.position.y+=.35});for(let q=0;q<26;q++)fx?.spawn?.('ball',c.x,(c.y||0)+1.9,c.z,{vx:sin(c.a)*(c.v||0)+random()*8-4,vy:1+random()*5,vz:-cos(c.a)*(c.v||0)+random()*8-4,life:.9,size:.16+random()*.16,size1:.04,color:ARCO[q%6],g:9})}
+   if(kind==='cimelio')fx?.burst('smoke',[c.x,(c.y||0)+1.1,c.z],{count:6,color:'#d8cbb0',kart:c}) // polvere di soffitta
    if(ev.sp){fx?.burst('trick',[c.x,(c.y||0)+.7,c.z],vel(c));fx?.burst('sparkle',[c.x,(c.y||0)+1,c.z],{count:14,color:c.racer.accent,kart:c})}
   },
   spawn({e}){const v=VIEW[e.kind];if(v){const o=v.make(e);root.add(o);visuals.set(e,o);v.up(o,e,0)}},
@@ -194,13 +206,16 @@ export function createItems({scene,track,karts,fx,audio,hooks,renderer}){
    if(e.kind==='nebbione')for(const s of e.targets){const v=logic.by(s);if(v)fx?.burst('smoke',[v.x,(v.y||0)+1,v.z],{count:16,color:'#dfe8ff',kart:v})}},
   bounce({e}){const p=at(e.s,e.d);fx?.burst('bump',[p.x,p.y+.45,p.z],{power:.5});sound('bump',p,.8)},
   charged({c}){hooks.onCharged?.(c)},
-  hit({c,kind,by,blocked,e}){
+  hit({c,kind,by,blocked,armor,e}){
    const p=[c.x,(c.y||0)+.8,c.z]
+   if(armor){const h=elmi.get(c);if(h)h.hit=1;fx?.burst('bump',[p[0],p[1]+.7,p[2]],{power:1.2,kart:c});sound('clang',c);return}
    if(blocked){fx?.burst('bump',p,{power:1,kart:c});fx?.burst(kind==='token'?'robots':kind==='soldi'?'notes':'bump',p,{count:12,kart:c});sound('block',c);return}
    if(kind==='soldi')fx?.burst('notes',p,{count:18,kart:c})
    if(kind==='token'){fx?.burst('robots',p,vel(c));sound('swarm_hit',c)}
    if(kind==='falce'){fx?.burst('sparkle',p,{count:18,color:'#ffc832',kart:c});fx?.burst('bump',p,{power:1,kart:c});sound('falce_hit',c)}
    if(kind==='mozzarella'){fx?.burst('smoke',p,{count:12,color:'#fffdf6',kart:c});for(let q=0;q<22;q++)fx?.spawn?.('ball',p[0],p[1]+.3,p[2],{vx:random()*8-4,vy:2+random()*5,vz:random()*8-4,life:.8,size:.12+random()*.2,size1:.05,color:'#ffffff',g:13});sound('mozza_hit',c)}
+   if(kind==='gocce'){fx?.burst('trick',p,vel(c));for(let q=0;q<9;q++)fx?.spawn?.('note',p[0],p[1]+.4,p[2],{vx:random()*6-3,vy:3+random()*4,vz:random()*6-3,life:1.4,size:.4,g:3,drag:1.5,spin:5,mode:2,color:'#fff6e0'});sound('libro_hit',c)}
+   if(kind==='cimelio'){fx?.burst('sparkle',p,{count:16,color:'#ffd66a',kart:c});sound('clang',c)}
    if(kind==='flash')fx?.burst('sparkle',p,{count:8,color:'#ffffff',kart:c})
   },
   gone({e,why}){const o=visuals.get(e);if(o){VIEW[e.kind].free(o);root.remove(o);visuals.delete(e)}
@@ -225,6 +240,14 @@ export function createItems({scene,track,karts,fx,audio,hooks,renderer}){
   else{const o=h.o[0][1],r=(want==='token'?1.95:1.8)*S;o.position.set(c.x-sin(yaw)*r,y+.06+.03*abs(sin(clock*13)),c.z+cos(yaw)*r);o.rotation.set(0,PI-yaw,sin(clock*9)*.05);o.scale.setScalar(max(.01,(want==='token'?.5:.82)*k));fx?.sprite?.('shadow',o.position.x,y+.03,o.position.z,1.1,'#1a1020',{flat:1,alpha:.4})
    o.userData.bots?.forEach((b,i)=>b.userData.legs.forEach((l,j)=>l.rotation.x=sin(clock*24+i+(j===0||j===3?0:PI))*.8))}
  }
+ // elmetto calcato in testa finche' dura JUST AN INTEREST!: cade dall'alto, sobbalza ai colpi, vola via alla fine
+ const elmi=new Map(),ARCO=['#ff3f98','#ff8a2a','#ffe04a','#35d8a8','#3f8cf0','#8a48e0']
+ function helmet(c,dt){
+  let h=elmi.get(c);if(!(c.armor>0)){if(h){giveBack('cimelio',h.o);elmi.delete(c);fx?.burst('sparkle',[c.x,(c.y||0)+1.6,c.z],{count:8,color:'#cfd6e0',kart:c})}return}
+  if(!h){h={o:take('cimelio'),t:0,hit:0};elmi.set(c,h)}
+  h.t+=dt;h.hit=max(0,h.hit-dt*3);const S=c.shrink>0?.58:1,yaw=c.a+(c.yaw||0),k=min(1,h.t*3.2),y=(1.63+(1-k*k)*1.6+.10*sin(h.hit*PI))*S,o=h.o
+  o.position.set(c.x-sin(yaw)*.24*S,(c.y||0)+y,c.z+cos(yaw)*.24*S);o.rotation.set(-.06+.3*h.hit*sin(h.hit*20),PI-yaw,-(c.turn||0)*.10);const q=k<1?1:1-.22*Math.exp(-(h.t-.31)*9)*Math.cos((h.t-.31)*30);o.scale.set(1.0*S*(2-q),1.0*S*q,1.0*S*(2-q));o.visible=c.armor>1.2||sin(clock*28)>-.2
+ }
  // tasto premuto: gli oggetti da lancio restano dietro finche' c.useHeld e' vero, poi partono
  const manual=new Map()
  function use(c,back=false){
@@ -241,7 +264,7 @@ export function createItems({scene,track,karts,fx,audio,hooks,renderer}){
   for(let i=passing.length;i--;){const g=passing[i];g.t+=dt;if(g.t>=g.life){giveBack(g.kind,g.o);passing.splice(i,1)}else g.up(g,g.t/g.life)}
   for(const c of karts){for(const [e,v] of c.events)if(e==='mt')logic.charge(c,CHARGE.mt*v);else if(e==='trickland')logic.charge(c,CHARGE.trick)
    if(c.lunch>0&&random()<dt*(c.lunch<2?5:13)&&near(c,45))fx?.spawn?.(random()<.6?'star':'ball',c.x+random()*1.6-.8,(c.y||0)+.5+random(),c.z+random()*1.6-.8,{vx:sin(c.a)*(c.v||0)*.7,vy:1.4,vz:-cos(c.a)*(c.v||0)*.7,life:.6,size:.32,size1:.05,color:random()<.5?'#ffd23f':'#ffffff',add:.2,spin:4}) // pranzo in corso
-   carry(c,dt);wagon(c,dt)}
+   carry(c,dt);wagon(c,dt);helmet(c,dt)}
   pickups(dt)
   if(gl&&queue.length)paint(queue.shift())
  }
@@ -261,10 +284,10 @@ export function createItems({scene,track,karts,fx,audio,hooks,renderer}){
   pickups(0)
  }
  // prepara tutto ora, cosi' il primo lancio non fa scattare il gioco
- for(const k of ['spritz','spritz','spritz','soldi','pile','token','falce','martello','crollo','mozzarella','mozzarella','flash','sguardo','nebbia','pizza','monete'])giveBack(k,take(k))
+ for(const k of ['spritz','spritz','spritz','soldi','pile','token','falce','martello','crollo','mozzarella','mozzarella','libro','medaglia','medaglia','medaglia','gocce','cimelio','flash','sguardo','nebbia','pizza','monete'])giveBack(k,take(k))
  pickups(0)
  // prepara ogni modello (in scena un istante) cosi' la prima volta che appare non costa uno scatto
- const POOLS=['soldi','pile','token','falce','martello','crollo','mozzarella','flash','sguardo','nebbia','spritz','pizza','monete','bacala','boccia','rossa','prosecco','campana','nebbione','acqua','piccione','tram']
- function warm(){const l=POOLS.flatMap(k=>{const n={spritz:3,token:3,soldi:3,pile:3,falce:2,martello:2,mozzarella:3,bacala:4,boccia:6,rossa:2,prosecco:2}[k]||1;try{return Array.from({length:n},()=>[k,take(k)])}catch{return []}}),t=new T.Mesh(chartLine,glowRed());root.add(t);return ()=>{for(const [k,o] of l)giveBack(k,o);root.remove(t)}}
+ const POOLS=['soldi','pile','token','falce','martello','crollo','mozzarella','libro','medaglia','gocce','cimelio','flash','sguardo','nebbia','spritz','pizza','monete','bacala','boccia','rossa','prosecco','campana','nebbione','acqua','piccione','tram']
+ function warm(){const l=POOLS.flatMap(k=>{const n={spritz:3,token:3,soldi:3,pile:3,falce:2,martello:2,mozzarella:3,medaglia:3,bacala:4,boccia:6,rossa:2,prosecco:2}[k]||1;try{return Array.from({length:n},()=>[k,take(k)])}catch{return []}}),t=new T.Mesh(chartLine,glowRed());root.add(t);return ()=>{for(const [k,o] of l)giveBack(k,o);root.remove(t)}}
  return {warm,update,use,special:(c,back)=>logic.special(c,back),ride:logic.ride,give:(c,kind)=>logic.give(c,kind),apply:logic.apply,reset,icon,botThink:logic.botThink,info:INFO,logic}
 }

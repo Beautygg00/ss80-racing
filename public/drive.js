@@ -80,6 +80,7 @@ export function giveBoost(c,t,power=1){
 }
 export function hurt(c,kind='spin'){
  if(c.star>0||c.ghost>0||c.safe>0)return false
+ if(c.armor>0&&kind!=='squash'){c.v*=.8;c.safe=.7;emit(c,'bump',1);return false} // cappotto ed elmetto di Tommi
  c.drift.dir=c.drift.charge=c.drift.tier=0;c.boost=0;c.wantDrift=0
  if(kind==='launch'){c.launch=1.35;c.vy=9.5;c.air=max(c.air,.01);c.v*=.25;c.safe=2.9}
  else if(kind==='squash'){c.squash=1;c.stun=.6;c.v*=.4;c.safe=2}

@@ -2,7 +2,7 @@
 
 Avvio su macOS con Avvia.command, oppure con Node 22+, `npm ci` e `npm start`. Aprire http://localhost:8090 e lasciare acceso il Mac. La pagina /?centro apre direttamente il secondo tracciato.
 
-Online: https://beautygg00.github.io/ss80-racing/ (da soli contro il computer; la partita in due funziona solo con l'avvio locale).
+Online: https://beautygg00.github.io/ss80-racing/ (da soli contro il computer, oppure CON GLI AMICI fino a 8).
 
 ## Comandi
 
@@ -19,9 +19,9 @@ Online: https://beautygg00.github.io/ss80-racing/ (da soli contro il computer; l
 
 Partenza a razzo: premi il gas poco dopo il 2 del conto alla rovescia. Funziona anche il gamepad. Sul telefono il gas e' automatico.
 
-## In due
+## Con gli amici
 
-Scegli pista e pilota e premi INVITA AMICO: il link viene copiato. L'amico, sulla stessa Wi-Fi, lo apre, sceglie il pilota e preme INVITA AMICO. Se il Mac ha una VPN controllare l'indirizzo. Prototipo per rete fidata, senza protezioni contro chi bara.
+CON GLI AMICI: uno preme CREA STANZA e dice il numero agli altri, che premono ENTRA e lo scrivono. Fino a 8 persone, ognuno da casa sua.
 
 ## Geografia
 
