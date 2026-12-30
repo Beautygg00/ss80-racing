@@ -209,6 +209,7 @@ function online(i,typed,again=0){
   onRoom(r){if(net!==room)return
    const mine=RACERS.findIndex(q=>q.id===(mode==='race'&&r.on&&r.run[r.you]||r.seats[r.you]?.p));if(mine>=0&&mine!==me&&mode!=='race'){me=mine;stage.tint(RACERS[me].color)}
    if(mode==='race'&&lastRace===r.race)handover(r)
+   if(mode==='race'&&lastRace===r.race&&!r.on&&!karts[me].finish){toMenu(true);return} // rientrato a gara gia' finita
    if(mode==='race'&&lastRace!==r.race&&!r.run[r.you]){toMenu(true);return} // ripartiti su un'altra pista mentre ero qui
    if(mode==='menu'&&!lobbyUI.visible){menu.wait(false);menu.status('');showRoom()}
    lobbyUI.render(r);sync()},

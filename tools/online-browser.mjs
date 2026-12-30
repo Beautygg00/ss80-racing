@@ -15,6 +15,10 @@ await B.click('.duo');await B.waitForTimeout(400);await B.screenshot({path:out+'
 await type(hash.slice(1,5));await B.click('.tasti .del');await type(hash.slice(4));await B.screenshot({path:out+'/numero.png'})
 await A.waitForFunction(()=>qa.net.room.seats.filter(s=>s&&s.map===qa.net.room.map).length===2,null,{timeout:120000});await A.waitForTimeout(1200)
 await A.screenshot({path:out+'/stanza.png'});await B.screenshot({path:out+'/stanza-telefono.png'})
+// AMICI=6: altri giocatori finti riempiono la stanza (entrano e poi tacciono: li guida il computer)
+const {connect,STANZE}=await import('../public/net.js'),{RACERS}=await import('../public/racers.js'),ids=RACERS.map(r=>r.id),finti=[]
+for(let i=0;i<+(process.env.AMICI||0);i++){const f=connect({server:process.env.STANZE||STANZE,code:hash.slice(1),key:'finto'+i+hash,ids,picks:()=>[...ids].sort(()=>Math.random()-.5),onRoom(r){if(r.seats[r.you]?.map!==r.map)f.send({t:'pronto',map:r.map})},onEvent(){},onFin(){},onNo(w){console.log('finto respinto',w)},onLost(){}});finti.push(f);await A.waitForTimeout(150)}
+if(finti.length){await A.waitForFunction(n=>qa.net.room.seats.filter(s=>s&&s.map===qa.net.room.map).length===n,finti.length+2,{timeout:15000});await A.screenshot({path:out+'/stanza-piena.png'});console.log('ok stanza con',finti.length+2)}
 await A.click('#ss-stanza .go');for(const p of [A,B]){await p.waitForFunction(()=>qa.mode==='race',null,{timeout:20000});await p.evaluate(()=>{qa.auto=true})}
 await A.waitForTimeout(22000);await A.screenshot({path:out+'/gara.png'});await B.screenshot({path:out+'/gara-telefono.png'})
 const see=p=>p.evaluate(()=>({t:qa.time,me:qa.me,s:qa.karts.map(k=>+k.s.toFixed(1)),rtt:qa.net.rtt,age:qa.net.age}));console.log(JSON.stringify(await see(A)),'\n'+JSON.stringify(await see(B)))
@@ -24,4 +28,4 @@ for(const p of [A,B]){await p.waitForSelector('.res .go');await p.evaluate(()=>d
 await A.waitForFunction(()=>qa.mode==='menu'&&!qa.net.room.on,null,{timeout:60000});await A.waitForSelector('#ss-stanza:not([hidden])')
 await A.click('.nextm');for(const p of [A,B])await p.waitForFunction(()=>qa.net.room.seats.filter(Boolean).every(s=>s.map===1),null,{timeout:180000})
 await A.waitForTimeout(500);await A.click('#ss-stanza .go');await B.waitForFunction(()=>qa.mode==='race'&&qa.net.room.race===2,null,{timeout:20000})
-console.log('ok seconda gara su un\'altra pista');console.log('errori',A.errors,B.errors);assert(!A.errors.length&&!B.errors.length);await b.close()
+console.log('ok seconda gara su un\'altra pista');console.log('errori',A.errors,B.errors);assert(!A.errors.length&&!B.errors.length);for(const f of finti)f.close();await b.close();process.exit(0)

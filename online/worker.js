@@ -97,7 +97,8 @@ export class Room extends DurableObject{
   r.seats.forEach((s,i)=>{if(s&&r.run[i]&&!s.away&&!s.back&&this.socket(i)&&now-(this.heard[i]??=now)>SILENT)s.away=change=true})
   if(change)this.tell()
  }
- over(){const r=this.r;if(r.on&&!r.seats.some((s,i)=>s&&r.run[i]&&!s.back))r.on=false}
+ // finita quando chi c'e' ancora e' tornato in stanza: chi ha messo via il telefono non tiene fermi gli altri
+ over(){const r=this.r,run=r.seats.filter((s,i)=>s&&r.run[i]);if(r.on&&(!run.length||run.some(s=>s.back)&&run.every(s=>s.back||s.away)))r.on=false}
  async webSocketClose(ws,code){
   const me=ws.deserializeAttachment();if(me?.old||!this.r)return
   ws.serializeAttachment({...me,old:true});try{ws.close()}catch{}
