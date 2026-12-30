@@ -14,7 +14,7 @@ Online: https://beautygg00.github.io/ss80-racing/ (da soli contro il computer, o
 | E, L o Shift | Usa l'oggetto (con la freccia giu' lo lanci indietro) |
 | C | Guarda dietro |
 | R | Torna in pista |
-| M | Muto |
+| M | Muto in gara; nel menu toglie o rimette la musica |
 | Esc | Menu |
 
 Partenza a razzo: premi il gas poco dopo il 2 del conto alla rovescia. Funziona anche il gamepad. Sul telefono il gas e' automatico.
@@ -34,5 +34,7 @@ I tracciati seguono gli assi stradali con raccordi smussati e larghezze di gara 
 Leggere AGENTS.md: regole, proprietari dei file, contratti, strumenti. La versione precedente e' nella cartella v3 e nel tag git `v3-originale`.
 
 ## Crediti
+- Musica del menu: "Midnight Cruiser" di Zane Little Music, CC0, https://opengameart.org/content/midnight-cruiser
+- "Funkorama" Kevin MacLeod (incompetech.com). Licensed under Creative Commons: By Attribution 4.0, https://creativecommons.org/licenses/by/4.0/ . Entrambi i brani sono compressi, con volume e finale ritoccati.
 - Mappa: © OpenStreetMap contributors (ODbL).
 - Basilica del Santo, Santa Giustina, statue di Prato della Valle e tram: forme da [Padova in bici](https://github.com/Beautygg00/openpadova) (modelli CC BY 4.0), rifacimento di [Open Glasgow](https://github.com/thedigidon/open-glasgow) (codice MIT, the makers of Open Glasgow). Qui sono semplificate e hanno i materiali del gioco.

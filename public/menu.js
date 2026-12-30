@@ -99,6 +99,9 @@ const CSS=`
 #ss-menu .back{font-size:calc(2.7*var(--u))}
 #ss-menu .stat{left:calc(var(--w) + 5*var(--u));right:calc(3.4*var(--u));max-width:none;top:calc(10*var(--u));bottom:auto}
 #ss-menu[data-step=pilot] .stat{top:auto;bottom:calc(16.5*var(--u))}
+#ss-menu .com+.cred{margin:0;font:11px/1.35 Arial,sans-serif;opacity:.9}#ss-menu .cred a{color:#fff}
+#ss-menu .mus{position:absolute;z-index:4;right:calc(3.4*var(--u) + var(--sr));top:calc(3*var(--u) + var(--st));width:max(calc(5.6*var(--u)),36px);height:max(calc(5.6*var(--u)),36px);padding:0;display:grid;place-items:center;pointer-events:auto;cursor:pointer;color:#fff;background:#17103fd0;border:max(calc(.35*var(--u)),2px) solid #fff;border-radius:calc(1.6*var(--u))}#ss-menu .mus svg{width:64%;height:64%;display:block}#ss-menu .mus .no{display:none}#ss-menu .mus.off{color:#a9b2e6;border-color:#a9b2e6}#ss-menu .mus.off .no{display:block}
+#ss-menu .keys{right:calc(11*var(--u))!important}
 @media(pointer:coarse){#ss-menu .keys{display:none}}
 /* iPhone: contenuti fuori da tacca e barra in basso */
 @media(orientation:landscape){#ss-menu{--w0:var(--sl,0px)}#ss-menu :is(.edge,.slab){padding-left:var(--sl);width:calc(var(--w) + var(--x,0px) + var(--sl))}#ss-menu :is(.panel,.home,.cap){translate:var(--sl) 0}#ss-menu footer{padding-left:calc(3.4*var(--u) + var(--sl));padding-right:calc(3.4*var(--u) + var(--sr));}}
@@ -147,13 +150,14 @@ export function createMenu(opts={}){
  <div class="home" data-s="title"><div class="lg">${LOGO}</div><button class="btn go"><span>GIOCA DA SOLO<small>COPPA O CORSA SINGOLA</small></span></button><button class="btn duo"><span>CON GLI AMICI<small>ONLINE, FINO A 8</small></span></button><button class="btn how"><span>COME SI GUIDA</span></button></div>
  <div class="panel list" data-s="mode"><header>${LOGO}</header><div class="ttl k">COME VUOI CORRERE?</div><button class="card md k">${CUPSVG}<span class="t"><b>COPPA PADOVA</b>${cupN} GARE DI FILA, UNA CLASSIFICA</span></button><button class="card md k">${FLAGSVG}<span class="t"><b>CORSA SINGOLA</b>UNA GARA SULLA MAPPA CHE VUOI</span></button></div>
  <div class="panel list" data-s="stanza"><header>${LOGO}</header><div class="ttl k">CORRI CON GLI AMICI</div><button class="card md k new">${FLAGSVG}<span class="t"><b>CREA STANZA</b>RICEVI UN NUMERO DA DIRE AGLI AMICI</span></button><button class="card md k join">${KEYSVG}<span class="t"><b>ENTRA</b>UN AMICO TI HA DATO IL NUMERO</span></button></div>
- <div class="panel list" data-s="comandi"><header>${LOGO}</header><div class="ttl k">COME SI GUIDA</div><dl class="com k">${(mobile?[['POLLICE SINISTRO','STERZI. IL KART ACCELERA DA SOLO'],['DRIFT','TIENILO IN CURVA: QUANDO LASCI HAI IL TURBO'],['USA','LANCI L\'OGGETTO PRESO DAI CUBI'],['MOSSA','IL TUO COLPO SPECIALE, QUANDO È CARICO'],['▼','FRENI E VAI INDIETRO']]:[['↑ ↓','ACCELERI E FRENI'],['← →','STERZI'],['SPAZIO','DRIFT: TIENILO IN CURVA, QUANDO LASCI HAI IL TURBO'],['E','LANCI L\'OGGETTO PRESO DAI CUBI'],['Q','LA TUA MOSSA SPECIALE, QUANDO È CARICA'],['R','TORNI IN PISTA SE SEI BLOCCATO']]).map(([k,t])=>`<dt>${k}</dt><dd>${t}</dd>`).join('')}</dl></div>
+ <div class="panel list" data-s="comandi"><header>${LOGO}</header><div class="ttl k">COME SI GUIDA</div><dl class="com k">${(mobile?[['POLLICE SINISTRO','STERZI. IL KART ACCELERA DA SOLO'],['DRIFT','TIENILO IN CURVA: QUANDO LASCI HAI IL TURBO'],['USA','LANCI L\'OGGETTO PRESO DAI CUBI'],['MOSSA','IL TUO COLPO SPECIALE, QUANDO È CARICO'],['▼','FRENI E VAI INDIETRO']]:[['↑ ↓','ACCELERI E FRENI'],['← →','STERZI'],['SPAZIO','DRIFT: TIENILO IN CURVA, QUANDO LASCI HAI IL TURBO'],['E','LANCI L\'OGGETTO PRESO DAI CUBI'],['Q','LA TUA MOSSA SPECIALE, QUANDO È CARICA'],['R','TORNI IN PISTA SE SEI BLOCCATO']]).map(([k,t])=>`<dt>${k}</dt><dd>${t}</dd>`).join('')}</dl><p class="cred">Musica: “Midnight Cruiser” di Zane Little (CC0). “Funkorama” Kevin MacLeod (<a href="https://incompetech.com" target="_blank" rel="noopener">incompetech.com</a>), Licensed under Creative Commons: By Attribution 4.0, <a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener">creativecommons.org/licenses/by/4.0</a>, adattata.</p></div>
  <div class="panel list" data-s="numero"><header>${LOGO}</header><div class="ttl k">NUMERO DELLA STANZA</div><div class="cifre">${'<i></i>'.repeat(5)}</div><div class="tasti">${[1,2,3,4,5,6,7,8,9,0].map(n=>`<button class="btn" data-n="${n}"><span>${n}</span></button>`).join('')}<button class="btn del"><span>CANC</span></button></div></div>
  <div class="panel pil" data-s="pilot"><header>${LOGO}</header>
  <div class="who"><div class="tag k"><span></span></div><div class="name big k"></div></div><div class="grid"></div>
  <div class="data"><div class="bars k">${Object.entries(NAMES).map(([k,n])=>`<span class="o">${n}</span><div class="bar" data-s="${k}">${'<i></i>'.repeat(5)}</div>`).join('')}</div><div class="sig"><div class="ic"></div><div><b class="k"></b><p></p></div></div></div></div>
  <div class="panel list maps" data-s="map"><header>${LOGO}</header><div class="ttl k">SCEGLI LA MAPPA</div><div class="scr"></div></div>
  ${mobile?'':`<div class="keys k"><span><kbd>${KEY(0)}</kbd><kbd>${KEY(90)}</kbd><kbd>${KEY(-90)}</kbd><kbd>${KEY(180)}</kbd>SCEGLI</span><span><kbd>INVIO</kbd>AVANTI</span><span class="esc"><kbd>ESC</kbd>INDIETRO</span></div>`}
+ <button class="mus" aria-label="Musica"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M9 18V5l11-2v13"/><g fill="currentColor"><circle cx="6.2" cy="18" r="2.6"/><circle cx="17.2" cy="16" r="2.6"/></g><path class="no" d="M3 3l18 18" stroke="#f0282d" stroke-width="3.4"/></svg></button>
  <footer data-s="mode stanza numero comandi pilot map"><button class="btn back"><span>INDIETRO</span></button><div class="sp"></div><div class="steps k"></div><div class="sp"></div><button class="btn go fwd"><span></span></button></footer><div class="stat" hidden></div>`
  document.body.append(root)
  const q=s=>root.querySelector(s),grid=q('.grid'),name=q('.name'),stat=q('.stat'),icons={},fwd=q('.fwd'),back=q('.back'),home=[q('.home .go'),q('.duo'),q('.how')],shots=[...root.querySelectorAll('.cap img')],sections=[...root.children].filter(e=>e.dataset.s)
@@ -172,6 +176,7 @@ export function createMenu(opts={}){
   return {g,local:line(MAP.x0,MAP.z0),start:pts[0],box:[Math.min(...xs),Math.min(...zs),Math.max(...xs),Math.max(...zs)]}})
  const modes=[...root.querySelectorAll('[data-s=mode] .card.md')];modes.forEach((b,i)=>b.onclick=()=>{setCup(!i);next()})
  home[2].onclick=()=>go('comandi',1)
+ const mus=q('.mus'),lit=()=>{mus.classList.toggle('off',!opts.music?.on);mus.setAttribute('aria-pressed',!!opts.music?.on);mus.title=(opts.music?.on?'Togli':'Rimetti')+' la musica (M)'};mus.hidden=!opts.music;mus.onclick=()=>{opts.music.toggle();lit();mus.blur()};lit()
  let cup=cupN>1,shown=-1,sel=-1,map=-1,step='title',foot=0,friend=false,join=false,digits='',guest=!!opts.invited,waiting=false
  fwd.onclick=()=>next();back.onclick=()=>prev()
  home[0].onclick=()=>{friend=false;setCup(cupN>1);go(flow()[1],1)};home[1].onclick=()=>{friend=true;setCup(false);go('stanza',1)};home.forEach((b,i)=>b.onpointerenter=()=>{foot=i;mark()})
@@ -253,6 +258,7 @@ export function createMenu(opts={}){
  }
  addEventListener('keydown',e=>{
   if(root.hidden||e.metaKey||e.ctrlKey)return
+  if(e.code==='KeyM'&&!e.repeat&&opts.music)return mus.click()
   const k=e.code,dx=(k==='ArrowRight'||k==='KeyD')-(k==='ArrowLeft'||k==='KeyA'),dy=(k==='ArrowDown'||k==='KeyS')-(k==='ArrowUp'||k==='KeyW'),n=racers.length,m=tracks.length
   if(dx||dy)e.preventDefault()
   if((dx||dy)&&!waiting){

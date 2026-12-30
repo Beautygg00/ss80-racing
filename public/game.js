@@ -24,6 +24,7 @@ import {createAudio} from './audio.js'
 import * as phone from './mobile.js'
 import {createTram} from './tram.js'
 import {createPigeons} from './piccioni.js'
+import {createPad} from './gamepad.js'
 import {connect,follow,SITO,STANZE} from './net.js'
 import {createLobby} from './lobby.js'
 
@@ -127,7 +128,7 @@ for(const c of karts){
  c.exhausts=kart.exhausts.map(e=>e.clone().multiplyScalar(SCALE))
  views.push({g,lean,flip,kart,driver,blob,spinA:0,squash:1,ghosted:false})
 }
-lap('kart e piloti');const audio=createAudio()
+lap('kart e piloti');const store={get(k){try{return localStorage[k]}catch{}},set(k,v){try{localStorage[k]=v}catch{}}};let musicOn=store.get('ss80musica')!=='0';const audio=createAudio({musicOn})
 
 // --- stato di gara ---------------------------------------------------------------
 let mode='menu',me=0,net=null,lastRace=0,startAt=0,clock=0,raceTime=0,acc=0,seed=80,gasSince=null,countdown=9,bots=[],finished=[],resultsAt=0,resultsShown=false,shake=0,intro=0,kick=0,lastRank=karts.length,wrongFor=0,selectedAt=0,quitAt=-9
@@ -157,16 +158,17 @@ lap('ritratti');await tick(.74,'Ultimi ritocchi')
 const stage=buildStage();stage.group.position.set(0,-200,0);lobby.add(stage.group)
 gather=createRitrovo({views,racers:RACERS,sun:lobbySun,sky:lobbySky,mobile});lobby.add(gather.group);lap('ritrovo') // schermata iniziale: la sera all'80
 let invited=/^#\d{5}$/.test(location.hash) // link di una stanza
-const menu=createMenu({racers:RACERS,tracks:TRACKS,track:max(0,asked),laps:LAPS,icon,portrait:id=>portraits[id],outline:i=>city.routes[TRACKS[i].route],invited,sound:n=>audio.play(n),
+const menu=createMenu({racers:RACERS,tracks:TRACKS,track:max(0,asked),laps:LAPS,icon,portrait:id=>portraits[id],outline:i=>city.routes[TRACKS[i].route],invited,music:{get on(){return musicOn},toggle(){musicOn=!musicOn;store.set('ss80musica',musicOn?'1':'0');audio.setMusic(musicOn)}},sound:n=>audio.play(n),
  onSelect:id=>{if(net)return;me=RACERS.findIndex(r=>r.id===id);selectedAt=clock;stage.tint(RACERS[me].color)},
  onStart:async i=>{if(!net&&await enter(i))begin({seed:floor(Math.random()*1e9)})},onOnline:online,cup:cupList,onCup:()=>{if(!net)startCup()},onCancel:leaveRoom})
 // carica la pista scelta (se non e' gia' pronta) con la sua schermata; false se qualcosa va storto o si sta gia' caricando
 async function enter(i){
  if(mode==='load')return false
  if(variant===i)return true
+ if(!net)audio.music(null) // il brano del menu sfuma mentre si carica
  const t=TRACKS[i];mode='load';loader.show({name:t.name,sub:(net?'STANZA '+net.code+' · ':cup?'GARA '+(cup.race+1)+' DI '+cupList.length+' · ':'')+t.km+' · '+(t.giri||3)+' GIRI',image:new URL('pista-'+t.query+'.jpg',import.meta.url).href,outline:outline(city.routes[t.route])})
  try{await loadWorld(i);await tick(1,'Si parte!');return true}
- catch(e){console.error(e);window.aggiorna?.();dropWorld();loader.hide();menu.status('Questa pista non si è caricata. Riprova.');return false}
+ catch(e){console.error(e);window.aggiorna?.();dropWorld();loader.hide();if(!net)audio.music('menu');menu.status('Questa pista non si è caricata. Riprova.');return false}
  finally{moveTo(lobby);mode='menu'}
 }
 function grid(i){return [-7-i*2.6,i%2?2.3:-2.3]}
@@ -264,7 +266,7 @@ addEventListener('keydown',e=>{
  if(intro&&clock<startAt-4.2&&(k==='Space'||k==='Enter')){startAt=clock+4.2;intro=0;cam.init=false;hud.show(true)}
  if(k==='KeyR')recover()
  if(k==='KeyM'){muted=!muted;audio.mute(muted)}
- if(k==='Escape'){if((!cup&&!mobile)||clock-quitAt<3)toMenu();else if(!resultsShown){quitAt=clock;hud.message(mobile?'TOCCA ANCORA PER USCIRE':'ESC DI NUOVO PER LASCIARE LA COPPA','info')}}
+ if(k==='Escape'){if((!cup&&!mobile&&!pad.on)||clock-quitAt<3)toMenu();else if(!resultsShown){quitAt=clock;hud.message(pad.on?'ANCORA '+pad.startName+' PER USCIRE':mobile?'TOCCA ANCORA PER USCIRE':'ESC DI NUOVO PER LASCIARE LA COPPA','info')}}
 })
 addEventListener('keyup',e=>{keys[code(e)]=false});addEventListener('blur',()=>{for(const k in keys)keys[k]=false})
 document.addEventListener('pointerdown',e=>{const b=e.target.closest?.('[data-k]');if(b){keys[b.dataset.k]=true;b.setPointerCapture?.(e.pointerId)}})
@@ -272,9 +274,12 @@ for(const n of ['pointerup','pointercancel','lostpointercapture'])document.addEv
 let muted=false
 function recover(){const c=karts[me];if(clock>startAt&&!c.finish){spawnKeep(c,c.s)}}
 function spawnKeep(c,s){const keep={coins:c.coins,item:c.item};spawn(track,c,s,0);Object.assign(c,keep);c.safe=1.5}
+// controller: gamepad.js. Sul telefono il gas e' automatico solo se si gioca con le dita
+const pad=createPad({mode:()=>mode,kart:()=>karts[me],onPress:()=>audio.resume(),onQuit:()=>dispatchEvent(new KeyboardEvent('keydown',{code:'Escape',bubbles:true})),onLost:()=>{if(mode==='race'&&!resultsShown)hud.message('CONTROLLER SCOLLEGATO','bad')}})
+const autoGas=()=>mobile&&!pad.on
 function controls(){
- const p=navigator.getGamepads?.()[0];let steer=Number(!!keys.ArrowRight)-Number(!!keys.ArrowLeft),gas=!!keys.ArrowUp||mobile,brake=!!keys.ArrowDown,drift=!!keys.Space,use=!!keys.KeyE,sp=!!keys.KeyQ,back=brake
- if(p){const x=p.axes[0]||0,b=i=>p.buttons[i]?.pressed;if(abs(x)>.14)steer=clamp(x*1.15,-1,1);if(b(14))steer=-1;if(b(15))steer=1;gas||=b(0)||b(7);brake||=b(1);drift||=b(5);use||=b(4)||b(6)||b(2);sp||=b(3)}
+ const p=pad.drive();if(p)return p
+ let steer=Number(!!keys.ArrowRight)-Number(!!keys.ArrowLeft),gas=!!keys.ArrowUp||autoGas(),brake=!!keys.ArrowDown,drift=!!keys.Space,use=!!keys.KeyE,sp=!!keys.KeyQ,back=brake
  if(phone.pad.on)steer=phone.pad.steer
  return {steer,gas,brake,drift,use,sp,back}
 }
@@ -287,14 +292,14 @@ function simulate(dt){
  const go=clock>=startAt,c0=karts[me],inp=controls()
  // partenza a razzo
  if(!go){
-  if(inp.gas&&gasSince===null&&!mobile)gasSince=clock;if(!inp.gas)gasSince=null
+  if(inp.gas&&gasSince===null&&!autoGas())gasSince=clock;if(!inp.gas)gasSince=null
   c0.gas=inp.gas;const left=Math.ceil(startAt-clock)
   if(left<=3&&left<countdown){countdown=left;hud.countdown(left);audio.play('count');kick=1}
   return
  }
  if(countdown>0){
   countdown=0;hud.countdown(0);audio.play('go');audio.music('race');kick=1.6
-  const r=rocketStart(c0,mobile?1.5:gasSince===null?0:clock-gasSince);if(r==='perfect')hud.message('PARTENZA A RAZZO!','boost');if(r==='stall')hud.message('MOTORE INGOLFATO!','bad')
+  const r=rocketStart(c0,autoGas()?1.5:gasSince===null?0:clock-gasSince);if(r==='perfect')hud.message('PARTENZA A RAZZO!','boost');if(r==='stall')hud.message('MOTORE INGOLFATO!','bad')
   for(const c of karts)if(c!==c0&&owns(c)&&!net?.person(c.slot)){const q=rnd();if(q>.62)giveBoost(c,q>.87?1.2:.6,.8)}
  }
  acc=min(acc+dt,.1)
@@ -427,7 +432,7 @@ function pose(c,dt){
 // --- camera -----------------------------------------------------------------------------------
 const cam={probe:{x:0,z:0,i:0,s:0,d:0},a:0,init:false,fov:62,len:4.2,orbit:0,pos:new T.Vector3(),look:new T.Vector3(),y:0,roll:0}
 function chase(c,dt){
- const portraitView=innerWidth<innerHeight,back=keys.KeyC,dir=back?c.a+PI:c.a
+ const portraitView=innerWidth<innerHeight,back=keys.KeyC||pad.drive()?.look,dir=back?c.a+PI:c.a
  if(!cam.init){cam.a=dir;cam.y=c.y;cam.init=true}
  cam.a+=angle(dir+(c.drift.dir?c.yaw*.2:0)-cam.a)*(back?1:1-exp(-dt*(c.drift.dir?7.2:8.5)))
  cam.y=mix(cam.y,c.y,1-exp(-dt*9))
@@ -492,7 +497,7 @@ function hudState(c){
 }
 function frame(now){
  let dt=clamp((now-last)/1000,0,.1);last=now
- requestAnimationFrame(frame);if(mode==='load')return
+ requestAnimationFrame(frame);if(!document.hidden)pad.poll();if(mode==='load')return
  if(window.__slow)dt*=window.__slow
  clock+=dt;kick=max(0,kick-dt*2.6)
  const c=karts[me]
@@ -516,10 +521,10 @@ function frame(now){
  if(++frames>120){slow=mix(slow,dt,.05);const low=mobile?.85:1;if(slow>.024&&quality>low&&frames%90===0){quality=max(low,quality-.2);resize()}}
 }
 menu.show(true);stage.tint(RACERS[me].color)
-addEventListener('pointerdown',()=>{audio.resume();if(mode==='menu')audio.music('menu')},{once:true})
+for(const n of ['pointerdown','keydown'])addEventListener(n,()=>{audio.resume();if(mode==='menu')audio.music('menu')},{once:true}) // i browser suonano solo dopo il primo gesto
 if(mobile)addEventListener('pointerup',()=>audio.resume()) // iPhone sblocca l'audio solo quando il dito si alza, e di nuovo dopo una telefonata
 let photo=null
-window.qa={get net(){return net},photo(v){photo=v},karts,get track(){return track},get items(){return items},get fx(){return fx},get hud(){return hud},get scene(){return scene},get env(){return env},enter,menu,toMenu,startCup,get cup(){return cup},finish(){resultsAt=0;karts[me].finish=raceTime},spawn:(s,d)=>spawn(track,karts[me],s,d),begin,camera,cam,renderer,views,skip(){startAt=clock;intro=0;hud.show(true)},set auto(v){auto=v},give:(k)=>items.give(karts[me],k),get me(){return me},get mode(){return mode},get time(){return raceTime},keys,set slow(v){window.__slow=v}}
+window.qa={audio,get net(){return net},photo(v){photo=v},karts,get track(){return track},get items(){return items},get fx(){return fx},get hud(){return hud},get scene(){return scene},get env(){return env},enter,menu,toMenu,startCup,get cup(){return cup},finish(){resultsAt=0;karts[me].finish=raceTime},spawn:(s,d)=>spawn(track,karts[me],s,d),begin,camera,cam,renderer,views,skip(){startAt=clock;intro=0;hud.show(true)},set auto(v){auto=v},give:(k)=>items.give(karts[me],k),get me(){return me},get mode(){return mode},get time(){return raceTime},keys,set slow(v){window.__slow=v}}
 lap('interfaccia');moveTo(lobby);await warm(.78,.98,'Accendiamo i motori');lap('materiali')
 if(preload&&!invited)await enter(asked)
 else if(!invited&&location.search)history.replaceState(null,'',location.pathname)

@@ -27,7 +27,8 @@ Un gioco di kart nel browser per il gruppo SS80 (dalla via di Padova dove si tro
 | Kart | `kart.js`, `kart-chassis.js`, `kart-kit.js`, `kart-wheel.js`, `kart-props.js`, `kart-gere.js`, `kart-nick.js`, `kart-ale.js`, `kart-gabri.js`, `kart-andre.js`, `kart-pietro.js`, `kart-matte.js`, `kart-tommi.js`, `falce.js` | Telai, ruote, carico personale |
 | Oggetti | `items-logic.js` (regole), `items.js` (scena), `item-models.js`, `fx.js`, `gags.js` | Oggetti, scherzi, fumetti, particelle |
 | Interfaccia | `index.html`, `hud.js`, `menu.js` | HUD e menu, stile incluso |
-| Audio | `audio.js` | Tutto sintetizzato con WebAudio |
+| Controller | `gamepad.js` | Xbox, PlayStation, Switch: in gara `pad.drive()`, nei menu manda i tasti della tastiera; stanza e numero si scorrono da tasto a tasto. Un tasto nuovo in un pannello funziona da solo solo in quei due |
+| Audio | `audio.js`, `musica-*.m4a` | Tutto sintetizzato con WebAudio, tranne i due brani del menu (`DISCHI`, scaricati al primo tocco; Funkorama va sempre citato) |
 | Dati piloti | `racers.js` | Nomi, colori, numeri, oggetto personale, battute |
 
 Due agenti non scrivono mai lo stesso file nello stesso momento. Prima di modificare rileggi il file: qualcuno puo' averlo cambiato.
@@ -71,7 +72,7 @@ state = { place,total,lap,laps,time,coins,kmh,item,karts:[{x,z,color,me}],tier,b
 createMenu({racers,tracks,track,laps,icon,portrait(id)->canvas,outline(i)->punti,sound,invited,onSelect(id),cup:[indici],onStart(i),onCup(),onOnline(i),onCancel}) -> { show(bool,passo), go(passo), wait(bool), status(text), step }  // passi: title mode pilot map
 // index.html: loader.show({name,sub,image,outline}), loader.set(0..1,testo), loader.hide()  -> barra vera, un colpo per ogni passo finito
 // audio.js
-createAudio() -> { resume(), mute(bool), engine({v,boost,tier,drift,air}), play(name,{pan,gain}), music('menu'|'race'|'final'|'finish'|null) }
+createAudio({musicOn}) -> { resume(), mute(bool), setMusic(bool), engine({v,boost,tier,drift,air}), play(name,{pan,gain}), music('menu'|'race'|'final'|'finish'|null) }
 ```
 
 ## Mappe

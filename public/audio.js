@@ -22,21 +22,24 @@ const MENU=[...bars('M',M),...bars('M',M,{harm:1})]
 const FIN=[...bars('F',[['F','C5:1 F5:1 A5:1 C6:2 A5:1 C6:2'],['Bb|C','D6:1 r:1 D6:1 r:1 E6:1 r:1 E6:2'],['F','F6:6 r:2']],{harm:1})]
 export const SONG={race:{bpm:150,bars:RACE,loop:1,tr:0},final:{bpm:172,bars:RACE,loop:1,tr:2,skip:1,wait:.95},menu:{bpm:104,bars:MENU,loop:0,tr:0},finish:{bpm:150,bars:FIN,next:'menu',tr:0}}
 
-export function createAudio({ctx=null}={}){
- const offline=!!ctx;let ac=null,master,sfx,eng,mus,verb,noiseBuf,crackBuf,timer=0,muted=false,song=null,wantMusic=null,E=null,engAt=-1,lastPlay={}
+// Brani veri del menu, uno dopo l'altro. Midnight Cruiser: Zane Little (CC0). Funkorama: Kevin MacLeod (CC BY 4.0, va citato: vedi COME SI GUIDA e README).
+const DISCHI=['musica-midnight.m4a','musica-funkorama.m4a']
+
+export function createAudio({ctx=null,musicOn=true}={}){
+ const offline=!!ctx;let ac=null,comp0,master,sfx,eng,mus,verb,noiseBuf,crackBuf,timer=0,muted=false,song=null,wantMusic=null,E=null,engAt=-1,lastPlay={}
  const now=()=>ac.currentTime,MUS=.38
  const G=(v,...to)=>{const g=ac.createGain();g.gain.value=v;for(const d of to)g.connect(d);return g}
  function build(){
   master=G(.9,ac.destination)
   const clip=ac.createWaveShaper(),cv=new Float32Array(2049);for(let i=0;i<2049;i++){const x=(i/1024-1)*1.6;cv[i]=tanh(x)*.98}clip.curve=cv;const pre=G(1/1.6,clip);clip.connect(master)
   const comp=ac.createDynamicsCompressor();comp.threshold.value=-13;comp.knee.value=9;comp.ratio.value=3.5;comp.attack.value=.004;comp.release.value=.16;comp.connect(pre)
-  sfx=G(.95,comp);eng=G(.3,comp);mus=G(MUS,comp)
+  sfx=G(.95,comp);eng=G(.3,comp);mus=G(musicOn?MUS:0,comp);comp0=comp
   const n=ac.sampleRate*1.5|0,ir=ac.createBuffer(2,n,ac.sampleRate);for(let c=0;c<2;c++){const d=ir.getChannelData(c);let lp=0;for(let i=0;i<n;i++){const k=i/n;lp+=(random()*2-1-lp)*(.55-.4*k);d[i]=lp*pow(1-k,3.2)*(i<400?i/400:1)}}
   verb=ac.createConvolver();verb.buffer=ir;verb.connect(G(.5,comp))
   noiseBuf=ac.createBuffer(1,ac.sampleRate*2,ac.sampleRate);{const d=noiseBuf.getChannelData(0);for(let i=0;i<d.length;i++)d[i]=random()*2-1}
   crackBuf=ac.createBuffer(1,ac.sampleRate*2,ac.sampleRate);{const d=crackBuf.getChannelData(0);for(let k=0;k<70;k++){const p=random()*(d.length-900)|0,a=.3+random()*.7,l=60+random()*500;for(let i=0;i<l;i++)d[p+i]+=(random()*2-1)*a*pow(1-i/l,3)}}
   if(!offline){timer=setInterval(pump,60)
-   document.addEventListener('visibilitychange',()=>{if(document.hidden)ac.suspend();else ac.resume()})}
+   document.addEventListener('visibilitychange',()=>{if(document.hidden){ac.suspend();disc?.pause()}else{ac.resume();if(wantMusic==='menu')music('menu')}})}
  }
  // ---- mattoni ----
  function env(t,a,d,g,dest,hold=0){const e=ac.createGain(),p=e.gain;p.setValueAtTime(0,t);p.linearRampToValueAtTime(g,t+a);if(hold)p.setValueAtTime(g,t+a+hold);p.exponentialRampToValueAtTime(max(1e-4,g*.001),t+a+hold+d);e.connect(dest);return e}
@@ -217,8 +220,19 @@ export function createAudio({ctx=null}={}){
   T(E.crack.g,[0,.32,.5,.72][tier],.05);E.crack.s.playbackRate.setTargetAtTime([1,.9,1.25,1.7][tier],t,.05);T(E.crack.b.frequency,[2600,2400,3200,4200][tier],.05)
  }
 
+ // un solo lettore per tutti i brani: l'iPhone sblocca il singolo lettore al primo tocco. Si scarica solo quando deve suonare; se il file manca torna la musica sintetizzata.
+ let disc=null,discG=null,track=0,noDisc=offline,discOff=0
+ function playDisc(){
+  if(!disc){disc=new Audio();disc.preload='none';disc.src=new URL(DISCHI[0],import.meta.url).href;discG=G(0,comp0);ac.createMediaElementSource(disc).connect(discG)
+   disc.addEventListener('ended',()=>{track=(track+1)%DISCHI.length;disc.src=new URL(DISCHI[track],import.meta.url).href;if(wantMusic==='menu'&&musicOn)disc.play().catch(()=>{})})
+   disc.addEventListener('error',()=>{noDisc=true;if(wantMusic==='menu')music('menu')})}
+  clearTimeout(discOff);const g=discG.gain,t=now();g.cancelScheduledValues(t);g.setTargetAtTime(.62,t,.12);if(disc.paused&&!document.hidden)disc.play().catch(()=>{}) // rifiutato prima del primo tocco: ci riprova resume()
+ }
+ function stopDisc(){if(!disc||disc.paused)return;const g=discG.gain,t=now();g.cancelScheduledValues(t);g.setTargetAtTime(0,t,.28);clearTimeout(discOff);discOff=setTimeout(()=>disc.pause(),1400)}
  function music(mode,seconds){
-  if(!SONG[mode])mode=null;wantMusic=mode;if(!ac||(!offline&&ac.state!=='running'))return
+  if(!SONG[mode])mode=null;wantMusic=mode;if(!ac)return
+  if(mode==='menu'&&!noDisc){stopSong();if(musicOn)playDisc();return}
+  stopDisc();if(!offline&&ac.state!=='running')return
   if(song?.mode===mode)return;stopSong();if(!mode)return
   startSong(mode,now());advance(offline?seconds||30:now()+.4)
  }
@@ -226,9 +240,12 @@ export function createAudio({ctx=null}={}){
   resume(){
    if(!ac){if(offline)ac=ctx;else{const C=window.AudioContext||window.webkitAudioContext;if(!C)return;ac=new C({latencyHint:'interactive'})}build();if(muted)master.gain.value=0}
    if(offline)return
+   if(wantMusic==='menu'&&!noDisc)music('menu')
    const go=()=>{if(wantMusic&&!song)music(wantMusic)};if(ac.state==='running')go();else ac.resume().then(go).catch(()=>{})
   },
   mute(b){muted=!!b;if(ac)master.gain.setTargetAtTime(muted?0:.9,now(),.03)},
-  engine,play,music,get muted(){return muted},names:Object.keys(S)
+  // toglie o rimette tutta la musica (menu e gara), gli effetti restano
+  setMusic(b){musicOn=!!b;if(!ac)return;mus.gain.setTargetAtTime(b?MUS:0,now(),.05);if(!b)stopDisc();else if(wantMusic==='menu')music('menu')},
+  engine,play,music,get disc(){return disc},get discGain(){return discG?.gain.value},get muted(){return muted},names:Object.keys(S)
  }
 }
