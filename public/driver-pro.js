@@ -124,7 +124,7 @@ export function proFace(o){
  // ciglia: bordo scuro sulla palpebra di sopra, piu' grosso verso fuori
  const lash=[];for(const s of [1,-1]){const p=[];for(let i=0;i<=8;i++){const u=-1.0+2.04*i/8,x=e.x+u*e.hw,y=lidU(x)+.004+(i===8?-.004:0);p.push([s*x,y,onBall(x,y,.019)+.001,(o.lashW||1)*(.0045+.0105*sst(-1,.75,u))*(i===8?.45:1)])}
   lash.push(lock(p,0,{flat:.75,sides:6,segs:12,out:[s*e.x,e.y,e.z]}))}
- F.lids=[];for(const s of [1,-1]){const p=[];for(let i=0;i<=10;i++){const u=-1.04+2.08*i/10,x=e.x+u*e.hw,y=lidL(x)-.007;p.push([s*x,y,onBall(x,y,.013),.0125])}F.lids.push(lock(p,0,{flat:.9,sides:8,segs:14,out:[s*e.x,e.y,e.z]}))}
+ F.z1=z1;F.lids=[];for(const s of [1,-1]){const p=[];for(let i=0;i<=10;i++){const u=-1.04+2.08*i/10,x=e.x+u*e.hw,y=lidL(x)-.007;p.push([s*x,y,onBall(x,y,.013),.0125])}F.lids.push(lock(p,0,{flat:.9,sides:8,segs:14,out:[s*e.x,e.y,e.z]}))}
  {const lc=lerp3(skin,rosy,.20);parts.push({name:'lidrim',mat:'skin',geo:lod=>locksGeo(F.lids,()=>lc,()=>1,lod)})}
  F.dark={locks:lash,tint:()=>rgb('#20120e')}
  // sopracciglia: grosse, piegate, punta affilata; seguono la pelle
@@ -145,6 +145,14 @@ export function proFace(o){
    pos.push(x,y,z+(v<0||v>1?.004:.019));nor.push(...unit([-(z1(x+e,y)-z1(x-e,y))/(2*e),-(z1(x,y+e)-z1(x,y-e))/(2*e),1]));col.push(...rgb(i%4===0&&/^#(f|e)/.test(k)?'#cfc3b4':k))}
   weave(ix,0,V.length,A+1,false);return fix({position:new Float32Array(pos),normal:new Float32Array(nor),color:new Float32Array(col),index:new Uint32Array(ix)})}})
  return F
+}
+// barba corta dal bordo netto (basette, mascella, mento, baffi) e labbra colorate: si chiama dopo F.skin()
+export function trucco(F,{barba,k=.6,baffi=1,labbra,lk=.6}){
+ const p=F.parts.find(q=>q.name==='skin'),c0=p.color,m=F.m,B=barba&&rgb(barba),L=labbra&&rgb(labbra)
+ p.color=(x,y,z,a,b,c)=>{let q=c0(x,y,z,a,b,c);const X=abs(x),w=m.w
+  if(B){const l=X<w*1.1?m.y-.066+.066*(X/(w*1.1))**2:m.y-.012+(X-w*1.1)*.80+.27*sst(.355,.400,X),g=sst(l+.020,l-.030,y)*sst(-.15,-.09,z)*sst(-.60,-.50,y)*sst(.425,.395,X),u=m.y+.052+.02*(X/w)**2,h=baffi*sst(.034,.012,abs(y-u+.03*(X/w)**2))*sst(w*1.05,w*.8,X)*sst(.2,.3,z);q=lerp3(q,B,k*max(g,h))}
+  if(L){const s=1-(x/(w*.66))**2,d=y-m.y-m.curve*(x/w)**2;if(s>0&&z>.2)q=lerp3(q,L,lk*sst(-.074*s**.5-.012,-.060*s**.5,d)*sst(.030*s**.5+.010,.016*s**.5,d)*sst(0,.15,s))}
+  return q}
 }
 // palpebra mobile: striscia fra i due bordi. amt 0 aperta .. 1 chiusa. La usa character.js ogni fotogramma (pochi vertici)
 export const LID={A:12,V:[0,.3,.6,.85,.86,1]};LID.B=LID.V.length-1;LID.N=2*(LID.A+1)*(LID.B+1)

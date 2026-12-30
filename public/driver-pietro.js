@@ -1,46 +1,42 @@
 // PIETRO, "The Raw Dogger" (scheda 6.9): il gemello sistemato. Collegio d'Europa, tutto approvato dalla Commissione, mozzarella sempre in mano.
-// SOMIGLIANZA IPOTIZZATA: non ci sono foto. Dalla scheda: gemello di Matte, stessa faccia (driver-matte.js usa lo stesso viso()).
-// Capelli castano chiaro in ordine, onda pettinata all'indietro, occhi sereni, barba di due giorni, sorriso di chi ha appena mangiato.
+// Tratti: fronte alta e tonda, ricci corti scuri che la incorniciano, occhi scuri e calmi, sopracciglia folte e dritte, barba corta
+// con la mosca sotto il labbro, cerchietto all'orecchio sinistro. Il viso di base e' in comune col gemello Matte.
 // Vestito: giacca blu da Bruxelles, camicia celeste, spilla d'oro, tovagliolo infilato nel colletto.
-import {proFace,locksPart,locksGeo,lock,swoosh,shell,taper,cloud,hairTint,drawEye,proArm,torsoF,gloves,legs,shade,patch,sst,clamp} from './driver-pro.js'
+import {trucco,proFace,locksPart,lock,comma,swoosh,shell,taper,cloud,hairTint,drawEye,proArm,torsoF,gloves,legs,shade,patch,sst,clamp} from './driver-pro.js'
 import {rand} from './driver-base.js'
 import {ellipsoid,rcyl,union,smooth,cut,inter,grow,ripple,rgb,lerp3} from './sculpt.js'
 const {min,max,abs,sin,cos,PI,hypot,atan2,exp,acos}=Math
-const EYE={x:.178,y:.018,z:.258,rx:.150,ry:.142,rz:.136,hw:.128,up:.068,low:.074,slant:-.004,skew:.08}
-export const meta={iris:'#4f7f9c',pro:{eye:EYE,lid:'#efac84'},gaze:.5}
-export const eyes=(a,w,h,side)=>drawEye(a,w,h,side,{iris:meta.iris,r:.262,x:-.02,y:0})
-const SKIN='#ffc199'
-// il viso e' in comune col gemello Matte (driver-matte.js)
-export const viso=(piu={})=>proFace({skin:SKIN,blush:'#f0664e',wide:.915,eye:EYE,stubble:{color:'#96684a',k:.34},open:.13,
-  nose:{y:-.146,z:.492,rx:.084,ry:.076,rz:.094,wing:.044,wy:-.160,bridge:.044,by:.078,bz:.402},
-  jaw:{w:.338,y:-.262,h:.225,cw:.172,cy:-.432,cz:.222,ch:.094},cheek:{x:.232,y:-.140,z:.298,rx:.126,ry:.100,rz:.095},
-  mouth:{y:-.324,w:.208,curve:.076,tilt:.014,lip:.70,crease:1},ear:{x:.462,y:-.075,s:1.0},ridge:{k:.75},
-  brow:{pts:[[.060,.176,.026],[.122,.196,.037],[.210,.216,.038],[.292,.198,.028],[.354,.150,.005]],raise:.020,lift:.028,flat:.62},...piu})
+const EYE={x:.176,y:.012,z:.258,rx:.148,ry:.140,rz:.134,hw:.126,up:.060,low:.066,slant:-.006,skew:.06}
+export const meta={iris:'#5b3520',pro:{eye:EYE,lid:'#efac88'},gaze:.5}
+export const eyes=(a,w,h,side)=>drawEye(a,w,h,side,{iris:meta.iris,r:.250,x:-.02,y:0})
+// viso di base dei gemelli (lo usa anche driver-matte.js)
+export const viso=(piu={})=>proFace({skin:'#ffc4a0',blush:'#ee6a56',wide:.885,eye:EYE,open:.13,
+  nose:{y:-.152,z:.484,rx:.074,ry:.070,rz:.092,wing:.046,wy:-.166,bridge:.048,by:.085,bz:.410},
+  jaw:{w:.318,y:-.270,h:.235,cw:.165,cy:-.446,cz:.220,ch:.094},cheek:{x:.220,y:-.150,z:.292,rx:.116,ry:.095,rz:.088},
+  mouth:{y:-.330,w:.180,curve:.040,tilt:.010,lip:.86,crease:0},ear:{x:.474,y:-.080,s:1.04},ridge:{k:.9},
+  brow:{pts:[[.058,.160,.022],[.120,.172,.036],[.215,.180,.038],[.300,.162,.028],[.360,.116,.005]],raise:.008,lift:.028,flat:.62},...piu})
+// cerchietto appeso al lobo: anello nel piano della faccia
+export const cerchietto=(n,x,y,z,R,r)=>({name:n,mat:'gold',tint:'#e9edf2',eps:.7,box:[x-R-.02,y-R-.02,z-.03,x+R+.02,y+R+.02,z+.03],h:.0085,f:(a,b,c)=>hypot(hypot(a-x,b-y)-R,c-z)-r})
 export default function pietro(){
  const F=viso()
- const c=[0,.10,-.055],r=[.412,.478,.448],sh=shell(c,r),L=[],R=rand(23),rad=PI/180
- // onda: da una direzione all'altra passando sopra la testa, con altezza propria
- const dir=(a,e)=>[cos(e*rad)*sin(a*rad),sin(e*rad),cos(e*rad)*cos(a*rad)]
- const onda=(a0,e0,a1,e1,w,K,o={})=>{const A=dir(a0,e0),B=dir(a1,e1),W=acos(clamp(A[0]*B[0]+A[1]*B[1]+A[2]*B[2],-1,1)),p=[]
-  for(let i=0;i<=6;i++){const t=i/6,s0=sin((1-t)*W)/sin(W),s1=sin(t*W)/sin(W),k=.90+(K-.90)*sin(PI*min(1,t*(o.pk??.95)+.08))**.75+(o.rise??.06)*t**3,b=(o.bend??.05)*sin(PI*t);p.push([0,1,2].map(q=>c[q]+(A[q]*s0+B[q]*s1+(q?0:b))*r[q]*k))}
-  L.push(lock(p,w,{flat:.72,prof:taper(.30,1.7),out:c,sides:10,segs:14,...o.l}))}
- // ciuffo: nasce sull'attaccatura, si gonfia e gira verso la sua destra; ciocche lunghe di misura diversa, punte libere
- for(const [a,e,a1,e1,w,K,bd,ri] of [[50,37,58,84,.074,1.15,-.02,.05],[37,43,-20,84,.092,1.25,-.04,.07],[22,42,-72,66,.106,1.34,-.05,.10],[5,46,-88,52,.092,1.40,-.03,.13],[-9,41,-94,40,.108,1.37,.02,.12],[-26,43,-104,34,.088,1.33,.04,.14],[-40,37,-108,22,.090,1.24,.05,.10],[-54,32,-114,14,.070,1.16,.04,.08]])onda(a,e,a1,e1,w,K,{bend:bd,rise:ri,pk:.80,l:{prof:taper(.26,1.25),flat:.66}})
- // ciocche che scendono dalla riga (a sinistra) e coprono la tempia
- for(const [a,e,a1,e1,w,K] of [[52,50,82,20,.074,1.12],[58,60,102,22,.086,1.15],[48,72,122,26,.098,1.18]])onda(a,e,a1,e1,w,K,{bend:.02,rise:.05,l:{prof:taper(.28,1.3)}})
- // cima e corona: lunghe fino a meta' nuca, sfalsate cosi' non si vede il gradino
- for(const [a,e,a1,e1,w,K] of [[30,76,146,14,.102,1.19],[0,80,166,4,.108,1.22],[-40,78,188,10,.106,1.23],[-70,68,208,2,.106,1.21],[-84,56,228,12,.100,1.18],[-92,44,246,8,.088,1.14]])onda(a,e,a1,e1,w,K,{bend:.01,rise:.05,l:{prof:taper(.28,1.2)}})
- for(const [a,e,a1,e1,w] of [[128,52,140,-6,.080],[150,56,163,-15,.084],[172,50,184,-9,.078],[193,55,204,-17,.084],[213,50,222,-7,.080],[234,48,240,-4,.074],[112,46,122,0,.074]])onda(a,e,a1,e1,w,1.10,{bend:0,rise:.05,l:{prof:taper(.28,1.2),flat:.6}})
- // lati e nuca: corti, lisci e lunghi quanto basta per non sembrare squame
- const fila=(n,a0,el,w,l,un)=>{for(let i=0;i<n;i++){const a=a0+i*(360-2*a0)/(n-1),s=a<180?1:-1;L.push(swoosh(sh,a+(R()-.5)*5,el+(R()-.5)*9,-90+s*(a>125&&a<235?6:38)+(R()-.5)*22,l*(.85+.35*R()),w*(.85+.3*R()),(R()-.5)*30,{base:.95,puff:.052,rise:.012+.02*R(),flat:.46,sharp:1.0,root:.24,sides:7,segs:8}))}}
- fila(18,57,36,.062,.34);fila(15,64,20,.060,.33);fila(13,97,8,.056,.30);fila(13,108,-6,.052,.27);fila(14,118,-17,.050,.25)
- for(const s of [1,-1])for(const [a,e,l] of [[80,14,.24],[88,16,.27],[96,12,.29],[104,4,.28],[93,2,.22],[102,-6,.22],[110,-2,.27],[112,-13,.22],[121,-10,.25]])L.push(swoosh(sh,s>0?a:360-a,e,-90+s*14+(R()-.5)*16,l,.054,(R()-.5)*20,{base:.95,puff:.052,rise:.02,flat:.48,sides:7,segs:8,sharp:1.0,root:.24}))
- for(const s of [1,-1])for(const [a,e] of [[63,24],[68,12],[73,3]])L.push(swoosh(sh,s>0?a:360-a,e,s>0?-84:-96,.19,.040,0,{base:.96,puff:.05,rise:.01,flat:.5,sides:7,segs:7,sharp:1.0}))
- const hairF=cloud(L),scalp=ellipsoid(0,.10,-.055,.414,.484,.446)
- F.skin(hairF)
- const H=hairTint('#7d5230',{light:1.8,deep:.42}),B=hairTint('#5b3a20',{light:1.3,deep:.8})
- F.parts.push(locksPart('hair',L,H,(x,y,z)=>min(hairF(x,y,z),scalp(x,y,z)),{k:.95}),locksPart('peli',F.brows,B,null,{mat:'cloth',dark:F.dark,k:.6}))
- const sd=rgb('#5f3d20');F.parts.push({name:'scalp',mat:'cloth',eps:4,box:[-.52,-.50,-.58,.52,.66,.46],h:.032,f:inter(scalp,(x,y,z)=>max(.40-y-max(0,.20-z)*2.6,-.115-.07*max(0,-z)-y),.04),color:()=>sd})
+ // ricci: attaccatura alta e tonda, volume sopra e ai lati, corti sulla nuca
+ const sh=shell([0,.10,-.060],[.408,.472,.446]),L=[],R=rand(41)
+ const giro=(n,el,z,push,a0=0,da=360)=>{for(let i=0;i<n;i++)L.push(comma(sh,[a0+(i+.5*(el%2))*da/n+(R()-.5)*9,el+(R()-.5)*7,R()*360,z*(.9+.25*R()),R()<.5?1:-1,push+R()*.03],{R:.080,w:.050,turn:4.2,sides:8,segs:12}))}
+ giro(4,85,1.1,.050);giro(9,71,1.1,.050);giro(12,58,1.08,.052,30,300);giro(15,43,1.02,.045,52,256);giro(15,28,.98,.034,64,232)
+ // bordo della fronte: riccioli piccoli che seguono l'arco
+ for(const [a,e,rot,z,d,q] of [[0,55,200,.92,1,.040],[-13,54,20,.95,-1,.045],[13,55,150,.90,1,.040],[-26,51,250,.95,-1,.045],[26,51,190,.95,1,.045],[-38,46,60,.95,1,.045],[38,46,230,1.0,-1,.05],[-49,38,160,.95,-1,.045],[49,38,40,1.02,1,.055],[-57,28,220,.9,1,.040],[57,29,300,1.0,-1,.055],[62,19,200,.85,1,.045],[-62,18,100,.8,-1,.030]])L.push(comma(sh,[a,e,rot,z,d,q],{R:.080,w:.050,turn:4.2}))
+ for(const [n,e] of [[8,76],[14,60],[18,42],[16,26]])for(let i=0;i<n;i++){const a=(i+.5)*360/n;if(e<65&&(a<(e<50?56:30)||a>(e<50?304:330)))continue;L.push(comma(sh,[a,e,R()*360,1.2,1,-.040],{w:.070,sides:6,segs:6}))}
+ const fila=(n,a0,el,w,l)=>{for(let i=0;i<n;i++){const a=a0+i*(360-2*a0)/(n-1),s=a<180?1:-1;L.push(swoosh(sh,a+(R()-.5)*5,el+(R()-.5)*6,-90+s*(a>125&&a<235?6:26)+(R()-.5)*34,l*(.85+.35*R()),w*(.85+.3*R()),(R()-.5)*70,{base:.95,puff:.05,rise:.014,flat:.5,sharp:1.0,root:.24,sides:7,segs:7}))}}
+ fila(18,68,14,.058,.27);fila(17,94,3,.054,.27);fila(15,106,-10,.052,.25);fila(13,118,-21,.048,.21)
+ for(const s of [1,-1])for(const [a,e] of [[69,18],[73,8],[77,-2]])L.push(swoosh(sh,s>0?a:360-a,e,s>0?-84:-96,.20,.038,0,{base:.97,puff:.045,rise:.01,flat:.5,sides:7,segs:7,sharp:1.0}))
+ const hairF=cloud(L),scalp=ellipsoid(0,.10,-.060,.410,.478,.444)
+ F.skin(hairF);trucco(F,{barba:'#24262a',k:.72,labbra:'#e2736c'})
+ const H=hairTint('#4a3022',{light:1.9,deep:.42}),B=hairTint('#33211a',{light:1.3,deep:.8})
+ // mosca sotto il labbro
+ const M=[-1,0,1].map(i=>{const p=[];for(let k=0;k<=3;k++){const y=-.388-k*.017,x=i*.017*(1-k*.22);p.push([x,y,F.zAt(x,y)+.004])}return lock(p,.016,{flat:.6,prof:taper(.3,1.3),sides:6,segs:6,out:[0,-.3,0]})})
+ F.parts.push(locksPart('hair',L,H,(x,y,z)=>min(hairF(x,y,z),scalp(x,y,z)),{k:.95}),locksPart('peli',[...F.brows,...M],B,null,{mat:'cloth',dark:F.dark,k:.6}))
+ const sd=rgb('#2b1b13');F.parts.push({name:'scalp',mat:'cloth',eps:4,box:[-.52,-.50,-.58,.52,.66,.46],h:.032,f:inter(scalp,(x,y,z)=>max(.50-y-max(0,.24-z)*2.4,-.115-.07*max(0,-z)-y),.03),color:()=>sd})
+ F.parts.push(cerchietto('cerchio',.448,-.248,.012,.034,.0085))
  return F.parts
 }
 // ---------------------------------------------------------------- corpo
